@@ -2,6 +2,7 @@ import { type CanActivate, type ExecutionContext, ForbiddenException, Injectable
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '../../generated/prisma/client.js';
 import { ROLES_KEY } from '../constants/auth.constants.js';
+import { apiError, ErrorCode } from '../constants/error-codes.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 
 const GRANTED_ROLES: Record<UserRole, readonly UserRole[]> = {
@@ -28,7 +29,7 @@ export class RolesGuard implements CanActivate {
     const grantedRoles = user ? GRANTED_ROLES[user.role] : [];
 
     if (!requiredRoles.some((role) => grantedRoles.includes(role))) {
-      throw new ForbiddenException('Insufficient permissions');
+      throw new ForbiddenException(apiError(ErrorCode.AUTH_INSUFFICIENT_ROLE, 'Insufficient permissions'));
     }
 
     return true;

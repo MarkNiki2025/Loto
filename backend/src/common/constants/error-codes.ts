@@ -1,0 +1,45 @@
+export const ErrorCode = {
+  BAD_REQUEST: 'BAD_REQUEST',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+
+  AUTH_EMAIL_OR_USERNAME_TAKEN: 'AUTH_EMAIL_OR_USERNAME_TAKEN',
+  AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
+  AUTH_USER_BLOCKED: 'AUTH_USER_BLOCKED',
+  AUTH_USER_NOT_FOUND: 'AUTH_USER_NOT_FOUND',
+  AUTH_MISSING_ACCESS_TOKEN: 'AUTH_MISSING_ACCESS_TOKEN',
+  AUTH_INVALID_ACCESS_TOKEN: 'AUTH_INVALID_ACCESS_TOKEN',
+  AUTH_MISSING_REFRESH_TOKEN: 'AUTH_MISSING_REFRESH_TOKEN',
+  AUTH_INVALID_REFRESH_TOKEN: 'AUTH_INVALID_REFRESH_TOKEN',
+  AUTH_REFRESH_TOKEN_EXPIRED: 'AUTH_REFRESH_TOKEN_EXPIRED',
+  AUTH_REFRESH_TOKEN_REUSED: 'AUTH_REFRESH_TOKEN_REUSED',
+  AUTH_INSUFFICIENT_ROLE: 'AUTH_INSUFFICIENT_ROLE',
+
+  USER_ADMIN_CANNOT_BECOME_SELLER: 'USER_ADMIN_CANNOT_BECOME_SELLER',
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+export interface ErrorDetail {
+  field: string;
+  rule: string;
+  params?: Record<string, unknown>;
+}
+
+export interface ErrorResponseBody {
+  statusCode: number;
+  code: string;
+  message: string;
+  details?: ErrorDetail[];
+}
+
+export const apiError = (code: ErrorCode, message: string, details?: ErrorDetail[]) => ({
+  code,
+  message,
+  ...(details ? { details } : {}),
+});

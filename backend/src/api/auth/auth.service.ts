@@ -5,23 +5,21 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes } from 'node:crypto';
+import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { jwtConfig, type AccessTokenPayload } from '../../config/jwt.config.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { Prisma, UserRole } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { hashPassword, verifyPassword } from '../../utils/password.js';
 import type { AuthUserDto } from './dto/auth-response.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { AuthResult } from './types/type.js';
-const scryptAsync = promisify(scrypt) as unknown as (password: string, salt: Buffer, keyLength: number) => Promise<Buffer>;
 
-const PASSWORD_KEY_LENGTH = 64;
-const PASSWORD_SALT_LENGTH = 16;
 const REFRESH_TOKEN_BYTES = 64;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const AUTH_USER_SELECT = { id: true, email: true, username: true, role: true } as const;
+const AUTH_USER_SELECT = { id: true, email: true, username: true, role: true, locale: true } as const;
 
 @Injectable()
 export class AuthService {
@@ -34,7 +32,7 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResult> {
-    const passwordHash = await this.hashPassword(dto.password);
+    const passwordHash = await hashPassword(dto.password);
 
     try {
       const user = await this.prisma.user.create({
@@ -42,6 +40,8 @@ export class AuthService {
           email: dto.email,
           username: dto.username,
           passwordHash,
+          role: dto.role ?? UserRole.BIDDER,
+          locale: dto.locale,
           wallet: { create: {} },
         },
         select: AUTH_USER_SELECT,
@@ -50,7 +50,9 @@ export class AuthService {
       return this.issueTokens(user);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Email or username is already taken');
+        throw new ConflictException(
+          apiError(ErrorCode.AUTH_EMAIL_OR_USERNAME_TAKEN, 'Email or username is already taken'),
+        );
       }
       throw error;
     }
@@ -63,14 +65,14 @@ export class AuthService {
     });
 
     const storedHash = user?.passwordHash ?? (await this.getDummyPasswordHash());
-    const isPasswordValid = await this.verifyPassword(dto.password, storedHash);
+    const isPasswordValid = await verifyPassword(dto.password, storedHash);
 
     if (!user || !isPasswordValid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Invalid email or password'));
     }
 
     if (user.isBlocked) {
-      throw new ForbiddenException('User is blocked');
+      throw new ForbiddenException(apiError(ErrorCode.AUTH_USER_BLOCKED, 'User is blocked'));
     }
 
     const { passwordHash: _passwordHash, isBlocked: _isBlocked, ...authUser } = user;
@@ -79,7 +81,7 @@ export class AuthService {
 
   async refresh(refreshToken: string | undefined): Promise<AuthResult> {
     if (!refreshToken) {
-      throw new UnauthorizedException('Missing refresh token');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_MISSING_REFRESH_TOKEN, 'Missing refresh token'));
     }
 
     const stored = await this.prisma.refreshToken.findUnique({
@@ -94,16 +96,16 @@ export class AuthService {
     });
 
     if (!stored) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_INVALID_REFRESH_TOKEN, 'Invalid refresh token'));
     }
 
     if (stored.revokedAt) {
       await this.revokeAllUserTokens(stored.userId);
-      throw new UnauthorizedException('Refresh token reuse detected');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_REFRESH_TOKEN_REUSED, 'Refresh token reuse detected'));
     }
 
     if (stored.expiresAt <= new Date()) {
-      throw new UnauthorizedException('Refresh token expired');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED, 'Refresh token expired'));
     }
 
     const { count } = await this.prisma.refreshToken.updateMany({
@@ -113,13 +115,13 @@ export class AuthService {
 
     if (count === 0) {
       await this.revokeAllUserTokens(stored.userId);
-      throw new UnauthorizedException('Refresh token reuse detected');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_REFRESH_TOKEN_REUSED, 'Refresh token reuse detected'));
     }
 
     const { isBlocked, ...authUser } = stored.user;
 
     if (isBlocked) {
-      throw new ForbiddenException('User is blocked');
+      throw new ForbiddenException(apiError(ErrorCode.AUTH_USER_BLOCKED, 'User is blocked'));
     }
 
     return this.issueTokens(authUser);
@@ -165,27 +167,8 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  private async hashPassword(password: string): Promise<string> {
-    const salt = randomBytes(PASSWORD_SALT_LENGTH);
-    const key = await scryptAsync(password, salt, PASSWORD_KEY_LENGTH);
-    return `${salt.toString('base64')}:${key.toString('base64')}`;
-  }
-
-  private async verifyPassword(password: string, storedHash: string): Promise<boolean> {
-    const [saltBase64, keyBase64] = storedHash.split(':');
-
-    if (!saltBase64 || !keyBase64) {
-      return false;
-    }
-
-    const expectedKey = Buffer.from(keyBase64, 'base64');
-    const actualKey = await scryptAsync(password, Buffer.from(saltBase64, 'base64'), expectedKey.length);
-
-    return timingSafeEqual(actualKey, expectedKey);
-  }
-
   private getDummyPasswordHash(): Promise<string> {
-    this.dummyPasswordHash ??= this.hashPassword(randomBytes(16).toString('hex'));
+    this.dummyPasswordHash ??= hashPassword(randomBytes(16).toString('hex'));
     return this.dummyPasswordHash;
   }
 }
