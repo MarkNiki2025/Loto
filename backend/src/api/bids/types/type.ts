@@ -1,6 +1,8 @@
-import type { LotEvent, LotStatus, Notification } from '../../../generated/prisma/client.js';
-import type { BidDto, BidLotStateDto } from '../dto/bid-response.dto.js';
+import type { LotEvent, LotStatus, Notification, Prisma } from '../../../generated/prisma/client.js';
 import type { LotEventType } from '../../../common/constants/lot-events.js';
+import type { LockedWallet } from '../../wallet/types/type.js';
+import type { AutoBidStopReason } from '../constants/bid.constants.js';
+import type { BidDto, BidLotStateDto } from '../dto/bid-response.dto.js';
 
 export interface LockedLot {
   id: number;
@@ -29,6 +31,8 @@ export interface PlaceBidResult {
   notifications: Notification[];
 }
 
+export type BiddingOutcome = Omit<PlaceBidResult, 'bid' | 'outbidUserId'>;
+
 export type LotEventTypeValue =
   (typeof LotEventType)[keyof typeof LotEventType];
 
@@ -36,3 +40,38 @@ export interface LotExtension {
   endsAt: Date;
   extensionCount: number;
 }
+
+export type AutoBidStopReasonType =
+  (typeof AutoBidStopReason)[keyof typeof AutoBidStopReason];
+
+export interface ActiveAutoBid {
+  userId: string;
+  maxAmount: number;
+  createdAt: Date;
+}
+
+export interface AutoBidChallenger {
+  autoBid: ActiveAutoBid;
+  limit: number;
+}
+
+export interface PlacedBid {
+  bid: BidDto;
+  previousLeaderId: string | null;
+}
+
+export interface BiddingContext {
+  tx: Prisma.TransactionClient;
+  lot: LockedLot;
+  leader: BidLeader | null;
+  wallets: Map<string, LockedWallet>;
+  autoBids: ActiveAutoBid[];
+  placed: PlacedBid[];
+  displaced: Set<string>;
+  stopped: Map<string, AutoBidStopReasonType>;
+}
+
+export type LotLockedHook = (
+  tx: Prisma.TransactionClient,
+  lot: LockedLot,
+) => Promise<void>;
