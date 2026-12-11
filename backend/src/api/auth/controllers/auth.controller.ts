@@ -1,7 +1,22 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from '../../../common/constants/auth.constants.js';
-import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
+import {
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+} from '../../../common/constants/auth.constants.js';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../../common/decorators/current-user.decorator.js';
 import { Public } from '../../../common/decorators/public.decorator.js';
 import { jwtConfig } from '../../../config/jwt.config.js';
 import type { AuthResult } from '../types/type.js';
@@ -44,14 +59,19 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponseDto> {
-    const result = await this.authService.refresh(this.readRefreshToken(request));
+    const result = await this.authService.refresh(
+      this.readRefreshToken(request),
+    );
     return this.sendAuthResult(response, result);
   }
 
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
     await this.authService.logout(this.readRefreshToken(request));
     response.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
   }
@@ -66,7 +86,10 @@ export class AuthController {
     return typeof token === 'string' ? token : undefined;
   }
 
-  private sendAuthResult(response: Response, result: AuthResult): AuthResponseDto {
+  private sendAuthResult(
+    response: Response,
+    result: AuthResult,
+  ): AuthResponseDto {
     response.cookie(REFRESH_COOKIE_NAME, result.refreshToken, {
       httpOnly: true,
       secure: this.config.cookieSecure,

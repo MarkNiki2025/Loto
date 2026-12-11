@@ -1,12 +1,19 @@
 import { HttpException } from '@nestjs/common';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import {
+  PostgreSqlContainer,
+  type StartedPostgreSqlContainer,
+} from '@testcontainers/postgresql';
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BidsService } from '../src/api/bids/bids.service.js';
 import { WalletService } from '../src/api/wallet/wallet.service.js';
 import { ErrorCode } from '../src/common/constants/error-codes.js';
-import { LotStatus, UserRole, WalletTransactionType } from '../src/generated/prisma/client.js';
+import {
+  LotStatus,
+  UserRole,
+  WalletTransactionType,
+} from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/infra/prisma/prisma.service.js';
 
 const STARTING_BALANCE = 100_000;
@@ -20,9 +27,14 @@ let wallets: WalletService;
 let bids: BidsService;
 
 const codeOf = (reason: unknown): string | undefined =>
-  reason instanceof HttpException ? (reason.getResponse() as { code?: string }).code : undefined;
+  reason instanceof HttpException
+    ? (reason.getResponse() as { code?: string }).code
+    : undefined;
 
-const createUser = async (role: UserRole = UserRole.BIDDER, balance = STARTING_BALANCE): Promise<string> => {
+const createUser = async (
+  role: UserRole = UserRole.BIDDER,
+  balance = STARTING_BALANCE,
+): Promise<string> => {
   const suffix = randomUUID().slice(0, 8);
   const user = await prisma.user.create({
     data: {
@@ -37,8 +49,13 @@ const createUser = async (role: UserRole = UserRole.BIDDER, balance = STARTING_B
   return user.id;
 };
 
-const createBidders = (count: number, balance = STARTING_BALANCE): Promise<string[]> =>
-  Promise.all(Array.from({ length: count }, () => createUser(UserRole.BIDDER, balance)));
+const createBidders = (
+  count: number,
+  balance = STARTING_BALANCE,
+): Promise<string[]> =>
+  Promise.all(
+    Array.from({ length: count }, () => createUser(UserRole.BIDDER, balance)),
+  );
 
 const createLiveLot = async (sellerId: string): Promise<number> => {
   const lot = await prisma.lot.create({
@@ -58,7 +75,10 @@ const createLiveLot = async (sellerId: string): Promise<number> => {
 };
 
 const getWallet = (userId: string) =>
-  prisma.wallet.findUniqueOrThrow({ where: { userId }, select: { id: true, balance: true, frozen: true } });
+  prisma.wallet.findUniqueOrThrow({
+    where: { userId },
+    select: { id: true, balance: true, frozen: true },
+  });
 
 const frozenFromLedger = async (walletId: string): Promise<number> => {
   const rows = await prisma.walletTransaction.groupBy({
@@ -66,8 +86,13 @@ const frozenFromLedger = async (walletId: string): Promise<number> => {
     where: { walletId },
     _sum: { amount: true },
   });
-  const sum = (type: WalletTransactionType) => rows.find((row) => row.type === type)?._sum.amount ?? 0;
-  return sum(WalletTransactionType.FREEZE) - sum(WalletTransactionType.UNFREEZE) - sum(WalletTransactionType.CHARGE);
+  const sum = (type: WalletTransactionType) =>
+    rows.find((row) => row.type === type)?._sum.amount ?? 0;
+  return (
+    sum(WalletTransactionType.FREEZE) -
+    sum(WalletTransactionType.UNFREEZE) -
+    sum(WalletTransactionType.CHARGE)
+  );
 };
 
 beforeAll(async () => {
@@ -93,14 +118,20 @@ describe('concurrent bids', () => {
     const bidders = await createBidders(10);
 
     const results = await Promise.allSettled(
-      bidders.map((bidderId) => bids.placeBid(bidderId, lotId, START_PRICE, randomUUID())),
+      bidders.map((bidderId) =>
+        bids.placeBid(bidderId, lotId, START_PRICE, randomUUID()),
+      ),
     );
 
     const fulfilled = results.filter((result) => result.status === 'fulfilled');
     const rejected = results.filter((result) => result.status === 'rejected');
 
     expect(fulfilled).toHaveLength(1);
-    expect(rejected.every((result) => codeOf(result.reason) === ErrorCode.BID_TOO_LOW)).toBe(true);
+    expect(
+      rejected.every(
+        (result) => codeOf(result.reason) === ErrorCode.BID_TOO_LOW,
+      ),
+    ).toBe(true);
 
     const lot = await prisma.lot.findUniqueOrThrow({ where: { id: lotId } });
     expect(lot.bidCount).toBe(1);
@@ -114,7 +145,9 @@ describe('concurrent bids', () => {
     const key = randomUUID();
 
     const results = await Promise.all(
-      Array.from({ length: 5 }, () => bids.placeBid(bidderId, lotId, START_PRICE, key)),
+      Array.from({ length: 5 }, () =>
+        bids.placeBid(bidderId, lotId, START_PRICE, key),
+      ),
     );
 
     expect(new Set(results.map((result) => result.bid.id)).size).toBe(1);
@@ -129,11 +162,21 @@ describe('wallet invariants', () => {
     const bidders = await createBidders(8);
 
     await Promise.allSettled(
-      bidders.map((bidderId, index) => bids.placeBid(bidderId, lotId, START_PRICE + index * MIN_STEP, randomUUID())),
+      bidders.map((bidderId, index) =>
+        bids.placeBid(
+          bidderId,
+          lotId,
+          START_PRICE + index * MIN_STEP,
+          randomUUID(),
+        ),
+      ),
     );
 
     const lot = await prisma.lot.findUniqueOrThrow({ where: { id: lotId } });
-    const placed = await prisma.bid.findMany({ where: { lotId }, orderBy: { amount: 'desc' } });
+    const placed = await prisma.bid.findMany({
+      where: { lotId },
+      orderBy: { amount: 'desc' },
+    });
     const leader = placed[0];
 
     expect(placed.length).toBeGreaterThan(0);
@@ -149,7 +192,9 @@ describe('wallet invariants', () => {
       expect(wallet.frozen).toBeGreaterThanOrEqual(0);
       expect(wallet.frozen).toBeLessThanOrEqual(wallet.balance);
       expect(wallet.frozen).toBe(await frozenFromLedger(wallet.id));
-      expect(wallet.frozen).toBe(bidderId === leader.bidderId ? leader.amount : 0);
+      expect(wallet.frozen).toBe(
+        bidderId === leader.bidderId ? leader.amount : 0,
+      );
 
       totalFrozen += wallet.frozen;
     }
@@ -163,8 +208,13 @@ describe('wallet invariants', () => {
 
     const attempt = bids.placeBid(bidderId, lotId, START_PRICE, randomUUID());
 
-    await expect(attempt).rejects.toSatisfy((error) => codeOf(error) === ErrorCode.WALLET_INSUFFICIENT_FUNDS);
-    expect(await getWallet(bidderId)).toMatchObject({ balance: START_PRICE - 1, frozen: 0 });
+    await expect(attempt).rejects.toSatisfy(
+      (error) => codeOf(error) === ErrorCode.WALLET_INSUFFICIENT_FUNDS,
+    );
+    expect(await getWallet(bidderId)).toMatchObject({
+      balance: START_PRICE - 1,
+      frozen: 0,
+    });
     expect(await prisma.bid.count({ where: { lotId } })).toBe(0);
   });
 
@@ -195,6 +245,8 @@ describe('wallet invariants', () => {
 
     const attempt = bids.placeBid(sellerId, lotId, START_PRICE, randomUUID());
 
-    await expect(attempt).rejects.toSatisfy((error) => codeOf(error) === ErrorCode.BID_OWN_LOT);
+    await expect(attempt).rejects.toSatisfy(
+      (error) => codeOf(error) === ErrorCode.BID_OWN_LOT,
+    );
   });
 });

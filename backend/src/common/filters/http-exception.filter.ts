@@ -7,7 +7,11 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ErrorCode, type ErrorDetail, type ErrorResponseBody } from '../constants/error-codes.js';
+import {
+  ErrorCode,
+  type ErrorDetail,
+  type ErrorResponseBody,
+} from '../constants/error-codes.js';
 
 const DEFAULT_CODES: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.BAD_REQUEST]: ErrorCode.BAD_REQUEST,
@@ -28,17 +32,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     if (host.getType() !== 'http') {
-      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(
+        exception instanceof Error ? exception.stack : String(exception),
+      );
       return;
     }
 
     const body = this.toBody(exception);
 
     if (body.statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(
+        exception instanceof Error ? exception.stack : String(exception),
+      );
     }
 
-    host.switchToHttp().getResponse<Response>().status(body.statusCode).json(body);
+    host
+      .switchToHttp()
+      .getResponse<Response>()
+      .status(body.statusCode)
+      .json(body);
   }
 
   private toBody(exception: unknown): ErrorResponseBody {
@@ -70,7 +82,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const body: ErrorResponseBody = {
       statusCode,
-      code: typeof payload.code === 'string' ? payload.code : this.defaultCode(statusCode),
+      code:
+        typeof payload.code === 'string'
+          ? payload.code
+          : this.defaultCode(statusCode),
       message: this.readMessage(payload.message, exception.message),
     };
 
@@ -93,7 +108,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const status = exception.status ?? exception.statusCode;
 
-    return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined;
+    return typeof status === 'number' && status >= 400 && status < 500
+      ? status
+      : undefined;
   }
 
   private readMessage(message: unknown, fallback: string): string {
@@ -109,6 +126,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
   }
 
   private defaultCode(statusCode: number): ErrorCode {
-    return DEFAULT_CODES[statusCode] ?? (statusCode >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST);
+    return (
+      DEFAULT_CODES[statusCode] ??
+      (statusCode >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST)
+    );
   }
 }

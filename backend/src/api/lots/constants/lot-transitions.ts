@@ -39,5 +39,11 @@ export const PUBLIC_LOT_STATUSES: readonly LotStatus[] = [
   LotStatus.UNSOLD,
 ];
 
-export const canTransition = (from: LotStatus, to: LotStatus, actor: LotActorType): boolean =>
-  LOT_TRANSITIONS[from].some((rule) => rule.to === to && rule.actors.includes(actor));
+export const canTransition = (
+  from: LotStatus,
+  to: LotStatus,
+  actor: LotActorType,
+): boolean =>
+  LOT_TRANSITIONS[from].some(
+    (rule) => rule.to === to && rule.actors.includes(actor),
+  );

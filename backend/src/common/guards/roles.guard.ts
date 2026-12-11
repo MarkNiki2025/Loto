@@ -1,4 +1,9 @@
-import { type CanActivate, type ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '../../generated/prisma/client.js';
 import { ROLES_KEY } from '../constants/auth.constants.js';
@@ -16,10 +21,9 @@ export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.getAllAndOverride<UserRole[] | undefined>(ROLES_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const requiredRoles = this.reflector.getAllAndOverride<
+      UserRole[] | undefined
+    >(ROLES_KEY, [context.getHandler(), context.getClass()]);
 
     if (!requiredRoles?.length) {
       return true;
@@ -29,7 +33,9 @@ export class RolesGuard implements CanActivate {
     const grantedRoles = user ? GRANTED_ROLES[user.role] : [];
 
     if (!requiredRoles.some((role) => grantedRoles.includes(role))) {
-      throw new ForbiddenException(apiError(ErrorCode.AUTH_INSUFFICIENT_ROLE, 'Insufficient permissions'));
+      throw new ForbiddenException(
+        apiError(ErrorCode.AUTH_INSUFFICIENT_ROLE, 'Insufficient permissions'),
+      );
     }
 
     return true;

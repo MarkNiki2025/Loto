@@ -1,5 +1,14 @@
 import { Transform, Type } from 'class-transformer';
-import { IsDate, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  IsDate,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 import {
   LOT_DESCRIPTION_MAX_LENGTH,
   LOT_MAX_PRICE,
@@ -7,7 +16,8 @@ import {
   LOT_TITLE_MIN_LENGTH,
 } from '../constants/lot-limits.js';
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 export class CreateLotDto {
   @Transform(trim)

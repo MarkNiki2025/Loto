@@ -1,5 +1,17 @@
-import { Body, Controller, Get, Headers, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../../common/decorators/current-user.decorator.js';
 import { Public } from '../../../common/decorators/public.decorator.js';
 import { Roles } from '../../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../../generated/prisma/client.js';
@@ -21,13 +33,21 @@ export class BidsController {
     @Body() dto: PlaceBidDto,
     @Headers(IDEMPOTENCY_KEY_HEADER) idempotencyKey: string | undefined,
   ): Promise<PlaceBidResponseDto> {
-    const { bid, lot } = await this.bidsService.placeBid(user.id, lotId, dto.amount, idempotencyKey);
+    const { bid, lot } = await this.bidsService.placeBid(
+      user.id,
+      lotId,
+      dto.amount,
+      idempotencyKey,
+    );
     return { bid, lot };
   }
 
   @Public()
   @Get()
-  getBids(@Param('lotId', ParseIntPipe) lotId: number, @Query() query: BidsQueryDto): Promise<BidsPageDto> {
+  getBids(
+    @Param('lotId', ParseIntPipe) lotId: number,
+    @Query() query: BidsQueryDto,
+  ): Promise<BidsPageDto> {
     return this.bidsService.getBids(lotId, query);
   }
 }

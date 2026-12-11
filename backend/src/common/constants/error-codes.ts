@@ -31,6 +31,8 @@ export const ErrorCode = {
   LOT_INVALID_TRANSITION: 'LOT_INVALID_TRANSITION',
   LOT_STATUS_CONFLICT: 'LOT_STATUS_CONFLICT',
   LOT_SCHEDULE_EXPIRED: 'LOT_SCHEDULE_EXPIRED',
+  LOT_INVALID_CURSOR: 'LOT_INVALID_CURSOR',
+  LOT_INVALID_PRICE_RANGE: 'LOT_INVALID_PRICE_RANGE',
 
   BID_LOT_NOT_LIVE: 'BID_LOT_NOT_LIVE',
   BID_LOT_ENDED: 'BID_LOT_ENDED',
@@ -58,7 +60,11 @@ export interface ErrorResponseBody {
   details?: ErrorDetail[];
 }
 
-export const apiError = (code: ErrorCode, message: string, details?: ErrorDetail[]) => ({
+export const apiError = (
+  code: ErrorCode,
+  message: string,
+  details?: ErrorDetail[],
+) => ({
   code,
   message,
   ...(details ? { details } : {}),

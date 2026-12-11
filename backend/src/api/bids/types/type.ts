@@ -1,6 +1,6 @@
 import type { LotStatus } from '../../../generated/prisma/client.js';
 import type { BidDto, BidLotStateDto } from '../dto/bid-response.dto.js';
-import type { LotEventType } from '../constants/bid.constants.js';
+import type { LotEventType } from '../../../common/constants/lot-events.js';
 
 export interface LockedLot {
   id: number;
@@ -24,4 +24,5 @@ export interface PlaceBidResult {
   outbidUserId: string | null;
 }
 
-export type LotEventTypeValue = (typeof LotEventType)[keyof typeof LotEventType];
+export type LotEventTypeValue =
+  (typeof LotEventType)[keyof typeof LotEventType];

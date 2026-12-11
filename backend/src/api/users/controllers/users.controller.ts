@@ -1,5 +1,15 @@
-import { Body, Controller, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../../common/decorators/current-user.decorator.js';
 import { AuthUserDto } from '../../auth/dto/auth-response.dto.js';
 import { UpdateLocaleDto } from '../dto/update-locale.dto.js';
 import { UsersService } from '../users.service.js';
@@ -15,7 +25,10 @@ export class UsersController {
   }
 
   @Patch('me/locale')
-  updateLocale(@CurrentUser() user: AuthUser, @Body() dto: UpdateLocaleDto): Promise<AuthUserDto> {
+  updateLocale(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateLocaleDto,
+  ): Promise<AuthUserDto> {
     return this.usersService.updateLocale(user.id, dto.locale);
   }
 }

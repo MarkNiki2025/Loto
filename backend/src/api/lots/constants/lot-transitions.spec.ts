@@ -39,17 +39,22 @@ describe('lot transitions', () => {
     expect(canTransition(from, to, actor)).toBe(false);
   });
 
-  it.each([LotStatus.SOLD, LotStatus.UNSOLD, LotStatus.CANCELLED])('%s is terminal', (from) => {
-    for (const to of ALL_STATUSES) {
-      for (const actor of ALL_ACTORS) {
-        expect(canTransition(from, to, actor)).toBe(false);
+  it.each([LotStatus.SOLD, LotStatus.UNSOLD, LotStatus.CANCELLED])(
+    '%s is terminal',
+    (from) => {
+      for (const to of ALL_STATUSES) {
+        for (const actor of ALL_ACTORS) {
+          expect(canTransition(from, to, actor)).toBe(false);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('never allows a transition to the same status', () => {
     for (const status of ALL_STATUSES) {
-      expect(LOT_TRANSITIONS[status].some((rule) => rule.to === status)).toBe(false);
+      expect(LOT_TRANSITIONS[status].some((rule) => rule.to === status)).toBe(
+        false,
+      );
     }
   });
 });

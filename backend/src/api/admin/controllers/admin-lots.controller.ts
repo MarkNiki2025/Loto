@@ -1,5 +1,17 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../../generated/prisma/client.js';
 import { LotResponseDto } from '../../lots/dto/lot-response.dto.js';
@@ -18,7 +30,10 @@ export class AdminLotsController {
 
   @Post(':id/approve')
   @HttpCode(HttpStatus.OK)
-  approve(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<LotResponseDto> {
+  approve(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<LotResponseDto> {
     return this.adminService.approveLot(admin.id, id);
   }
 

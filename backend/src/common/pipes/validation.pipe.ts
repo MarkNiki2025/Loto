@@ -1,6 +1,14 @@
-import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationPipe,
+  type ValidationError,
+} from '@nestjs/common';
 import { getMetadataStorage } from 'class-validator';
-import { apiError, ErrorCode, type ErrorDetail } from '../constants/error-codes.js';
+import {
+  apiError,
+  ErrorCode,
+  type ErrorDetail,
+} from '../constants/error-codes.js';
 
 const PARAM_NAMES: Record<string, readonly string[]> = {
   minLength: ['min'],
@@ -14,7 +22,10 @@ const PARAM_NAMES: Record<string, readonly string[]> = {
   arrayMaxSize: ['max'],
 };
 
-const readParams = (error: ValidationError, rule: string): Record<string, unknown> | undefined => {
+const readParams = (
+  error: ValidationError,
+  rule: string,
+): Record<string, unknown> | undefined => {
   const names = PARAM_NAMES[rule];
   const target = error.target;
 
@@ -30,12 +41,16 @@ const readParams = (error: ValidationError, rule: string): Record<string, unknow
     return undefined;
   }
 
-  return Object.fromEntries(names.map((name, index) => [name, metadata.constraints[index]]));
+  return Object.fromEntries(
+    names.map((name, index) => [name, metadata.constraints[index]]),
+  );
 };
 
 const toDetails = (errors: ValidationError[], parentPath = ''): ErrorDetail[] =>
   errors.flatMap((error) => {
-    const field = parentPath ? `${parentPath}.${error.property}` : error.property;
+    const field = parentPath
+      ? `${parentPath}.${error.property}`
+      : error.property;
 
     const own = Object.keys(error.constraints ?? {}).map((rule) => {
       const params = readParams(error, rule);
@@ -52,5 +67,11 @@ export const createValidationPipe = () =>
     transform: true,
     validationError: { target: true, value: false },
     exceptionFactory: (errors) =>
-      new BadRequestException(apiError(ErrorCode.VALIDATION_FAILED, 'Validation failed', toDetails(errors))),
+      new BadRequestException(
+        apiError(
+          ErrorCode.VALIDATION_FAILED,
+          'Validation failed',
+          toDetails(errors),
+        ),
+      ),
   });

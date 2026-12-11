@@ -1,5 +1,13 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { Locale, UserRole } from '../../../generated/prisma/client.js';
 
 export const REGISTRABLE_ROLES = [UserRole.BIDDER, UserRole.SELLER] as const;
@@ -7,7 +15,9 @@ export const REGISTRABLE_ROLES = [UserRole.BIDDER, UserRole.SELLER] as const;
 export type RegistrableRole = (typeof REGISTRABLE_ROLES)[number];
 
 export class RegisterDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   @MaxLength(254)
   email: string;
