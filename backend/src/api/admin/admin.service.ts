@@ -7,7 +7,7 @@ import type { LotResponseDto } from '../lots/dto/lot-response.dto.js';
 import { LotsService } from '../lots/lots.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import type { AuditActionType } from './types/type.js';
-
+import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
 export const AuditAction = {
   LOT_APPROVED: 'LOT_APPROVED',
   LOT_REJECTED: 'LOT_REJECTED',
@@ -20,48 +20,83 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly lotsService: LotsService,
     private readonly walletService: WalletService,
+    private readonly auctionScheduler: AuctionSchedulerService,
   ) {}
 
   getModerationQueue(): Promise<LotResponseDto[]> {
     return this.lotsService.findByStatus(LotStatus.MODERATION);
   }
 
-  approveLot(adminId: string, lotId: number): Promise<LotResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+  private scheduleLot = async (lot: LotResponseDto) => {
+    if (lot.startsAt && lot.endsAt) {
+      if (lot.status === LotStatus.SCHEDULED) {
+        await this.auctionScheduler.scheduleStart(lot.id, lot.startsAt);
+      }
+      await this.auctionScheduler.scheduleClose(lot.id, lot.endsAt);
+    }
+  };
+
+  async approveLot(adminId: string, lotId: number): Promise<LotResponseDto> {
+    const approved = await this.prisma.$transaction(async (tx) => {
       const lot = await this.lotsService.getLot(lotId, tx);
       const now = Date.now();
 
       if (!lot.endsAt || lot.endsAt.getTime() <= now) {
         throw new ConflictException(
-          apiError(ErrorCode.LOT_SCHEDULE_EXPIRED, 'Lot end time has already passed'),
+          apiError(
+            ErrorCode.LOT_SCHEDULE_EXPIRED,
+            'Lot end time has already passed',
+          ),
         );
       }
 
-      const target = lot.startsAt && lot.startsAt.getTime() > now ? LotStatus.SCHEDULED : LotStatus.LIVE;
+      const target =
+        lot.startsAt && lot.startsAt.getTime() > now
+          ? LotStatus.SCHEDULED
+          : LotStatus.LIVE;
       const data: Prisma.LotUpdateManyMutationInput =
         target === LotStatus.LIVE ? { currentPrice: lot.startPrice } : {};
 
-      const updated = await this.lotsService.transition(lotId, lot.status, target, {
-        actor: LotActor.ADMIN,
-        data,
-        tx,
-      });
+      const updated = await this.lotsService.transition(
+        lotId,
+        lot.status,
+        target,
+        {
+          actor: LotActor.ADMIN,
+          data,
+          tx,
+        },
+      );
 
-      await this.writeAudit(tx, adminId, AuditAction.LOT_APPROVED, lotId, { from: lot.status, to: target });
+      await this.writeAudit(tx, adminId, AuditAction.LOT_APPROVED, lotId, {
+        from: lot.status,
+        to: target,
+      });
 
       return updated;
     });
+    await this.scheduleLot(approved);
+    return approved;
   }
 
-  rejectLot(adminId: string, lotId: number, reason: string): Promise<LotResponseDto> {
+  rejectLot(
+    adminId: string,
+    lotId: number,
+    reason: string,
+  ): Promise<LotResponseDto> {
     return this.prisma.$transaction(async (tx) => {
       const lot = await this.lotsService.getLot(lotId, tx);
 
-      const updated = await this.lotsService.transition(lotId, lot.status, LotStatus.DRAFT, {
-        actor: LotActor.ADMIN,
-        data: { rejectReason: reason },
-        tx,
-      });
+      const updated = await this.lotsService.transition(
+        lotId,
+        lot.status,
+        LotStatus.DRAFT,
+        {
+          actor: LotActor.ADMIN,
+          data: { rejectReason: reason },
+          tx,
+        },
+      );
 
       await this.writeAudit(tx, adminId, AuditAction.LOT_REJECTED, lotId, {
         from: lot.status,
@@ -73,14 +108,23 @@ export class AdminService {
     });
   }
 
-  cancelLot(adminId: string, lotId: number, reason: string): Promise<LotResponseDto> {
+  cancelLot(
+    adminId: string,
+    lotId: number,
+    reason: string,
+  ): Promise<LotResponseDto> {
     return this.prisma.$transaction(async (tx) => {
       const lot = await this.lotsService.getLot(lotId, tx);
 
-      const updated = await this.lotsService.transition(lotId, lot.status, LotStatus.CANCELLED, {
-        actor: LotActor.ADMIN,
-        tx,
-      });
+      const updated = await this.lotsService.transition(
+        lotId,
+        lot.status,
+        LotStatus.CANCELLED,
+        {
+          actor: LotActor.ADMIN,
+          tx,
+        },
+      );
 
       if (lot.status === LotStatus.LIVE) {
         await this.releaseLeaderFunds(tx, lotId);
@@ -96,7 +140,10 @@ export class AdminService {
     });
   }
 
-  private async releaseLeaderFunds(tx: Prisma.TransactionClient, lotId: number): Promise<void> {
+  private async releaseLeaderFunds(
+    tx: Prisma.TransactionClient,
+    lotId: number,
+  ): Promise<void> {
     const leader = await tx.bid.findFirst({
       where: { lotId },
       orderBy: { amount: 'desc' },
@@ -119,7 +166,13 @@ export class AdminService {
     meta: Prisma.InputJsonObject,
   ): Promise<void> {
     await tx.auditLog.create({
-      data: { actorId, action, targetType: 'LOT', targetId: String(lotId), meta },
+      data: {
+        actorId,
+        action,
+        targetType: 'LOT',
+        targetId: String(lotId),
+        meta,
+      },
     });
   }
 }

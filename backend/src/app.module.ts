@@ -8,6 +8,7 @@ import { UsersModule } from './api/users/users.module.js';
 import { WalletModule } from './api/wallet/wallet.module.js';
 import { AppService } from './app.service.js';
 import { DatabaseModule } from './infra/database.module.js';
+import { QueueModule } from './infra/queue.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -25,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AdminModule,
     WalletModule,
     BidsModule,
+    QueueModule,
   ],
   providers: [AppService],
 })
