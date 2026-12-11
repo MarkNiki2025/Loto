@@ -38,12 +38,9 @@ export class AdminService {
       }
 
       const target = lot.startsAt && lot.startsAt.getTime() > now ? LotStatus.SCHEDULED : LotStatus.LIVE;
-      const data: Prisma.LotUpdateManyMutationInput =
-        target === LotStatus.LIVE ? { currentPrice: lot.startPrice } : {};
-
       const updated = await this.lotsService.transition(lotId, lot.status, target, {
         actor: LotActor.ADMIN,
-        data,
+        data: { currentPrice: lot.startPrice },
         tx,
       });
 

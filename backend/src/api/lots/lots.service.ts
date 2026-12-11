@@ -8,12 +8,22 @@ import {
 import { apiError, ErrorCode, type ErrorDetail } from '../../common/constants/error-codes.js';
 import { LotStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { decodeCursor, encodeCursor } from '../../utils/cursor.js';
+import { CATALOG_SORT_FIELDS, CATALOG_STATUS_FILTERS } from './constants/catalog.constants.js';
 import { LOT_MAX_DURATION_MS, LOT_MIN_DURATION_MS } from './constants/lot-limits.js';
 import { canTransition, LotActor, PUBLIC_LOT_STATUSES } from './constants/lot-transitions.js';
+import type { CatalogQueryDto } from './dto/catalog-query.dto.js';
+import type { CatalogPageDto, LotCardDto } from './dto/catalog-response.dto.js';
 import type { CreateLotDto } from './dto/create-lot.dto.js';
 import type { LotResponseDto } from './dto/lot-response.dto.js';
 import type { UpdateLotDto } from './dto/update-lot.dto.js';
-import type { DbClient, TransitionOptions } from './types/type.js';
+import type {
+  CatalogCursor,
+  CatalogSortField,
+  CatalogSortType,
+  DbClient,
+  TransitionOptions,
+} from './types/type.js';
 
 export const LOT_SELECT = {
   id: true,
@@ -33,6 +43,21 @@ export const LOT_SELECT = {
   seller: { select: { id: true, username: true } },
   category: { select: { id: true, slug: true, nameUk: true, nameEn: true } },
 } satisfies Prisma.LotSelect;
+
+const LOT_CARD_SELECT = {
+  id: true,
+  title: true,
+  status: true,
+  startPrice: true,
+  currentPrice: true,
+  bidCount: true,
+  startsAt: true,
+  endsAt: true,
+  category: { select: { id: true, slug: true, nameUk: true, nameEn: true } },
+} satisfies Prisma.LotSelect;
+
+const NULLABLE_SORT_FIELDS: readonly CatalogSortField[] = ['currentPrice', 'endsAt'];
+const DATE_SORT_FIELDS: readonly CatalogSortField[] = ['endsAt', 'createdAt'];
 
 
 @Injectable()
@@ -77,6 +102,66 @@ export class LotsService {
     }
 
     return lot;
+  }
+
+  async findCatalog(query: CatalogQueryDto): Promise<CatalogPageDto> {
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
+      throw new BadRequestException(
+        apiError(ErrorCode.LOT_INVALID_PRICE_RANGE, 'minPrice must not be greater than maxPrice'),
+      );
+    }
+
+    const { field, direction } = CATALOG_SORT_FIELDS[query.sort];
+    const cursor = query.cursor ? this.parseCatalogCursor(query.cursor, query.sort) : undefined;
+
+    const filters: Prisma.LotWhereInput[] = [{ status: { in: [...CATALOG_STATUS_FILTERS[query.status]] } }];
+
+    if (NULLABLE_SORT_FIELDS.includes(field)) {
+      filters.push({ [field]: { not: null } } as Prisma.LotWhereInput);
+    }
+
+    if (query.category) {
+      filters.push({ category: { slug: query.category } });
+    }
+
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      filters.push({ currentPrice: { gte: query.minPrice, lte: query.maxPrice } });
+    }
+
+    if (query.q) {
+      filters.push({
+        OR: [
+          { title: { contains: query.q, mode: 'insensitive' } },
+          { description: { contains: query.q, mode: 'insensitive' } },
+        ],
+      });
+    }
+
+    if (cursor) {
+      filters.push(this.buildCursorFilter(field, direction, cursor));
+    }
+
+    const orderBy = [{ [field]: direction }, { id: direction }] as Prisma.LotOrderByWithRelationInput[];
+
+    const rows = await this.prisma.lot.findMany({
+      where: { AND: filters },
+      orderBy,
+      take: query.limit + 1,
+      select: { ...LOT_CARD_SELECT, createdAt: true },
+    });
+
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    const hasMore = rows.length > query.limit;
+
+    const nextCursor =
+      hasMore && last
+        ? encodeCursor({ sort: query.sort, value: this.toCursorValue(last[field]), id: last.id })
+        : null;
+
+    const items: LotCardDto[] = page.map(({ createdAt: _createdAt, ...card }) => card);
+
+    return { items, nextCursor };
   }
 
   findMine(sellerId: string): Promise<LotResponseDto[]> {
@@ -195,6 +280,56 @@ export class LotsService {
     }
 
     return problems;
+  }
+
+  private parseCatalogCursor(raw: string, sort: CatalogSortType): CatalogCursor {
+    const data = decodeCursor(raw);
+
+    if (this.isCatalogCursor(data) && data.sort === sort) {
+      const { field } = CATALOG_SORT_FIELDS[sort];
+      const isValidDate = !DATE_SORT_FIELDS.includes(field) || !Number.isNaN(new Date(data.value).getTime());
+
+      if (isValidDate) {
+        return data;
+      }
+    }
+
+    throw new BadRequestException(apiError(ErrorCode.LOT_INVALID_CURSOR, 'Invalid pagination cursor'));
+  }
+
+  private isCatalogCursor(value: unknown): value is CatalogCursor {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+
+    const candidate = value as Record<string, unknown>;
+
+    return (
+      typeof candidate.sort === 'string' &&
+      (typeof candidate.value === 'string' || typeof candidate.value === 'number') &&
+      Number.isInteger(candidate.id)
+    );
+  }
+
+  private buildCursorFilter(
+    field: CatalogSortField,
+    direction: 'asc' | 'desc',
+    cursor: CatalogCursor,
+  ): Prisma.LotWhereInput {
+    const operator = direction === 'asc' ? 'gt' : 'lt';
+    const value = DATE_SORT_FIELDS.includes(field) ? new Date(cursor.value) : cursor.value;
+
+    return {
+      OR: [{ [field]: { [operator]: value } }, { [field]: value, id: { [operator]: cursor.id } }],
+    } as Prisma.LotWhereInput;
+  }
+
+  private toCursorValue(value: Date | number | null): string | number {
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    return value ?? 0;
   }
 
   private async assertCategoryExists(categoryId: number | undefined): Promise<void> {
