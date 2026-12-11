@@ -5,11 +5,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { apiError, ErrorCode, type ErrorDetail } from '../../common/constants/error-codes.js';
+import {
+  apiError,
+  ErrorCode,
+  type ErrorDetail,
+} from '../../common/constants/error-codes.js';
 import { LotStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import { LOT_MAX_DURATION_MS, LOT_MIN_DURATION_MS } from './constants/lot-limits.js';
-import { canTransition, LotActor, PUBLIC_LOT_STATUSES } from './constants/lot-transitions.js';
+import {
+  LOT_MAX_DURATION_MS,
+  LOT_MIN_DURATION_MS,
+} from './constants/lot-limits.js';
+import {
+  canTransition,
+  LotActor,
+  PUBLIC_LOT_STATUSES,
+} from './constants/lot-transitions.js';
 import type { CreateLotDto } from './dto/create-lot.dto.js';
 import type { LotResponseDto } from './dto/lot-response.dto.js';
 import type { UpdateLotDto } from './dto/update-lot.dto.js';
@@ -34,7 +45,6 @@ export const LOT_SELECT = {
   category: { select: { id: true, slug: true, nameUk: true, nameEn: true } },
 } satisfies Prisma.LotSelect;
 
-
 @Injectable()
 export class LotsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -48,7 +58,11 @@ export class LotsService {
     });
   }
 
-  async update(sellerId: string, lotId: number, dto: UpdateLotDto): Promise<LotResponseDto> {
+  async update(
+    sellerId: string,
+    lotId: number,
+    dto: UpdateLotDto,
+  ): Promise<LotResponseDto> {
     await this.assertCategoryExists(dto.categoryId);
 
     const { count } = await this.prisma.lot.updateMany({
@@ -59,7 +73,10 @@ export class LotsService {
     if (count === 0) {
       const lot = await this.findOwnedLot(sellerId, lotId);
       throw new ConflictException(
-        apiError(ErrorCode.LOT_NOT_EDITABLE, `Lot in status ${lot.status} cannot be edited`),
+        apiError(
+          ErrorCode.LOT_NOT_EDITABLE,
+          `Lot in status ${lot.status} cannot be edited`,
+        ),
       );
     }
 
@@ -91,7 +108,9 @@ export class LotsService {
     const lot = await this.getLot(lotId);
 
     if (lot.seller.id !== sellerId) {
-      throw new ForbiddenException(apiError(ErrorCode.LOT_NOT_OWNER, 'Lot belongs to another seller'));
+      throw new ForbiddenException(
+        apiError(ErrorCode.LOT_NOT_OWNER, 'Lot belongs to another seller'),
+      );
     }
 
     return lot;
@@ -110,7 +129,13 @@ export class LotsService {
     const problems = this.findSubmitProblems(lot);
 
     if (problems.length > 0) {
-      throw new BadRequestException(apiError(ErrorCode.LOT_INCOMPLETE, 'Lot is not ready for moderation', problems));
+      throw new BadRequestException(
+        apiError(
+          ErrorCode.LOT_INCOMPLETE,
+          'Lot is not ready for moderation',
+          problems,
+        ),
+      );
     }
 
     return this.transition(lotId, lot.status, LotStatus.MODERATION, {
@@ -119,13 +144,24 @@ export class LotsService {
     });
   }
 
-  async cancelBySeller(sellerId: string, lotId: number): Promise<LotResponseDto> {
+  async cancelBySeller(
+    sellerId: string,
+    lotId: number,
+  ): Promise<LotResponseDto> {
     const lot = await this.findOwnedLot(sellerId, lotId);
-    return this.transition(lotId, lot.status, LotStatus.CANCELLED, { actor: LotActor.SELLER });
+    return this.transition(lotId, lot.status, LotStatus.CANCELLED, {
+      actor: LotActor.SELLER,
+    });
   }
 
-  async getLot(lotId: number, db: DbClient = this.prisma): Promise<LotResponseDto> {
-    const lot = await db.lot.findUnique({ where: { id: lotId }, select: LOT_SELECT });
+  async getLot(
+    lotId: number,
+    db: DbClient = this.prisma,
+  ): Promise<LotResponseDto> {
+    const lot = await db.lot.findUnique({
+      where: { id: lotId },
+      select: LOT_SELECT,
+    });
 
     if (!lot) {
       throw this.lotNotFound();
@@ -142,9 +178,11 @@ export class LotsService {
   ): Promise<LotResponseDto> {
     if (!canTransition(from, to, actor)) {
       throw new ConflictException(
-        apiError(ErrorCode.LOT_INVALID_TRANSITION, `Transition ${from} -> ${to} is not allowed for ${actor}`, [
-          { field: 'status', rule: 'transition', params: { from, to } },
-        ]),
+        apiError(
+          ErrorCode.LOT_INVALID_TRANSITION,
+          `Transition ${from} -> ${to} is not allowed for ${actor}`,
+          [{ field: 'status', rule: 'transition', params: { from, to } }],
+        ),
       );
     }
 
@@ -157,7 +195,10 @@ export class LotsService {
 
     if (count === 0) {
       throw new ConflictException(
-        apiError(ErrorCode.LOT_STATUS_CONFLICT, 'Lot status was changed by another request'),
+        apiError(
+          ErrorCode.LOT_STATUS_CONFLICT,
+          'Lot status was changed by another request',
+        ),
       );
     }
 
@@ -182,34 +223,54 @@ export class LotsService {
       const duration = lot.endsAt.getTime() - lot.startsAt.getTime();
 
       if (duration < LOT_MIN_DURATION_MS) {
-        problems.push({ field: 'endsAt', rule: 'minDuration', params: { minMs: LOT_MIN_DURATION_MS } });
+        problems.push({
+          field: 'endsAt',
+          rule: 'minDuration',
+          params: { minMs: LOT_MIN_DURATION_MS },
+        });
       }
 
       if (duration > LOT_MAX_DURATION_MS) {
-        problems.push({ field: 'endsAt', rule: 'maxDuration', params: { maxMs: LOT_MAX_DURATION_MS } });
+        problems.push({
+          field: 'endsAt',
+          rule: 'maxDuration',
+          params: { maxMs: LOT_MAX_DURATION_MS },
+        });
       }
     }
 
     if (lot.endsAt && lot.endsAt.getTime() < Date.now() + LOT_MIN_DURATION_MS) {
-      problems.push({ field: 'endsAt', rule: 'tooSoon', params: { minMs: LOT_MIN_DURATION_MS } });
+      problems.push({
+        field: 'endsAt',
+        rule: 'tooSoon',
+        params: { minMs: LOT_MIN_DURATION_MS },
+      });
     }
 
     return problems;
   }
 
-  private async assertCategoryExists(categoryId: number | undefined): Promise<void> {
+  private async assertCategoryExists(
+    categoryId: number | undefined,
+  ): Promise<void> {
     if (categoryId === undefined) {
       return;
     }
 
-    const exists = await this.prisma.category.count({ where: { id: categoryId } });
+    const exists = await this.prisma.category.count({
+      where: { id: categoryId },
+    });
 
     if (!exists) {
-      throw new BadRequestException(apiError(ErrorCode.CATEGORY_NOT_FOUND, 'Category not found'));
+      throw new BadRequestException(
+        apiError(ErrorCode.CATEGORY_NOT_FOUND, 'Category not found'),
+      );
     }
   }
 
   private lotNotFound(): NotFoundException {
-    return new NotFoundException(apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'));
+    return new NotFoundException(
+      apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'),
+    );
   }
 }

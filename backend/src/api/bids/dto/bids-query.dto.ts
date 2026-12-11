@@ -1,6 +1,9 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
-import { BIDS_DEFAULT_LIMIT, BIDS_MAX_LIMIT } from '../constants/bid.constants.js';
+import {
+  BIDS_DEFAULT_LIMIT,
+  BIDS_MAX_LIMIT,
+} from '../constants/bid.constants.js';
 
 export class BidsQueryDto {
   @IsOptional()

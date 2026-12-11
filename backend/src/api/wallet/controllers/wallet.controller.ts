@@ -1,5 +1,16 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../../generated/prisma/client.js';
 import { DepositDto } from '../dto/deposit.dto.js';
@@ -28,7 +39,10 @@ export class WalletController {
 
   @Post('deposit')
   @HttpCode(HttpStatus.OK)
-  deposit(@CurrentUser() user: AuthUser, @Body() dto: DepositDto): Promise<WalletResponseDto> {
+  deposit(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DepositDto,
+  ): Promise<WalletResponseDto> {
     return this.walletService.deposit(user.id, dto.amount);
   }
 }

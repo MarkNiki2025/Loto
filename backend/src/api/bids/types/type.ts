@@ -24,4 +24,5 @@ export interface PlaceBidResult {
   outbidUserId: string | null;
 }
 
-export type LotEventTypeValue = (typeof LotEventType)[keyof typeof LotEventType];
+export type LotEventTypeValue =
+  (typeof LotEventType)[keyof typeof LotEventType];

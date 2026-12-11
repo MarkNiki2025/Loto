@@ -1,6 +1,13 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
-import { type Prisma, WalletTransactionType } from '../../generated/prisma/client.js';
+import {
+  type Prisma,
+  WalletTransactionType,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { TransactionsQueryDto } from './dto/transactions-query.dto.js';
 import type { WalletResponseDto } from './dto/wallet-response.dto.js';
@@ -24,15 +31,24 @@ export class WalletService {
     return this.toResponse(wallet);
   }
 
-  async getTransactions(userId: string, query: TransactionsQueryDto): Promise<WalletTransactionsPageDto> {
-    const wallet = await this.prisma.wallet.findUnique({ where: { userId }, select: { id: true } });
+  async getTransactions(
+    userId: string,
+    query: TransactionsQueryDto,
+  ): Promise<WalletTransactionsPageDto> {
+    const wallet = await this.prisma.wallet.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
 
     if (!wallet) {
       throw this.walletNotFound();
     }
 
     const rows = await this.prisma.walletTransaction.findMany({
-      where: { walletId: wallet.id, ...(query.cursor ? { id: { lt: query.cursor } } : {}) },
+      where: {
+        walletId: wallet.id,
+        ...(query.cursor ? { id: { lt: query.cursor } } : {}),
+      },
       orderBy: { id: 'desc' },
       take: query.limit + 1,
       select: {
@@ -58,13 +74,19 @@ export class WalletService {
       const balance = wallet.balance + amount;
 
       await tx.wallet.update({ where: { id: wallet.id }, data: { balance } });
-      await this.record(tx, wallet.id, WalletTransactionType.DEPOSIT, amount, { balance, frozen: wallet.frozen });
+      await this.record(tx, wallet.id, WalletTransactionType.DEPOSIT, amount, {
+        balance,
+        frozen: wallet.frozen,
+      });
 
       return this.toResponse({ balance, frozen: wallet.frozen });
     });
   }
 
-  async lockWallets(tx: Prisma.TransactionClient, userIds: string[]): Promise<Map<string, LockedWallet>> {
+  async lockWallets(
+    tx: Prisma.TransactionClient,
+    userIds: string[],
+  ): Promise<Map<string, LockedWallet>> {
     const uniqueIds = [...new Set(userIds)];
 
     const rows = await tx.$queryRaw<LockedWallet[]>`
@@ -78,7 +100,10 @@ export class WalletService {
     return new Map(rows.map((row) => [row.userId, row]));
   }
 
-  async lockOne(tx: Prisma.TransactionClient, userId: string): Promise<LockedWallet> {
+  async lockOne(
+    tx: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<LockedWallet> {
     const wallet = (await this.lockWallets(tx, [userId])).get(userId);
 
     if (!wallet) {
@@ -88,7 +113,12 @@ export class WalletService {
     return wallet;
   }
 
-  async freeze(tx: Prisma.TransactionClient, wallet: LockedWallet, amount: number, lotId: number): Promise<LockedWallet> {
+  async freeze(
+    tx: Prisma.TransactionClient,
+    wallet: LockedWallet,
+    amount: number,
+    lotId: number,
+  ): Promise<LockedWallet> {
     if (amount === 0) {
       return wallet;
     }
@@ -97,37 +127,88 @@ export class WalletService {
 
     if (available < amount) {
       throw new ConflictException(
-        apiError(ErrorCode.WALLET_INSUFFICIENT_FUNDS, 'Insufficient available funds', [
-          { field: 'amount', rule: 'insufficientFunds', params: { available, required: amount } },
-        ]),
+        apiError(
+          ErrorCode.WALLET_INSUFFICIENT_FUNDS,
+          'Insufficient available funds',
+          [
+            {
+              field: 'amount',
+              rule: 'insufficientFunds',
+              params: { available, required: amount },
+            },
+          ],
+        ),
       );
     }
 
-    return this.apply(tx, wallet, WalletTransactionType.FREEZE, amount, {
-      balance: wallet.balance,
-      frozen: wallet.frozen + amount,
-    }, lotId);
+    return this.apply(
+      tx,
+      wallet,
+      WalletTransactionType.FREEZE,
+      amount,
+      {
+        balance: wallet.balance,
+        frozen: wallet.frozen + amount,
+      },
+      lotId,
+    );
   }
 
-  unfreeze(tx: Prisma.TransactionClient, wallet: LockedWallet, amount: number, lotId: number): Promise<LockedWallet> {
-    return this.apply(tx, wallet, WalletTransactionType.UNFREEZE, amount, {
-      balance: wallet.balance,
-      frozen: wallet.frozen - amount,
-    }, lotId);
+  unfreeze(
+    tx: Prisma.TransactionClient,
+    wallet: LockedWallet,
+    amount: number,
+    lotId: number,
+  ): Promise<LockedWallet> {
+    return this.apply(
+      tx,
+      wallet,
+      WalletTransactionType.UNFREEZE,
+      amount,
+      {
+        balance: wallet.balance,
+        frozen: wallet.frozen - amount,
+      },
+      lotId,
+    );
   }
 
-  charge(tx: Prisma.TransactionClient, wallet: LockedWallet, amount: number, lotId: number): Promise<LockedWallet> {
-    return this.apply(tx, wallet, WalletTransactionType.CHARGE, amount, {
-      balance: wallet.balance - amount,
-      frozen: wallet.frozen - amount,
-    }, lotId);
+  charge(
+    tx: Prisma.TransactionClient,
+    wallet: LockedWallet,
+    amount: number,
+    lotId: number,
+  ): Promise<LockedWallet> {
+    return this.apply(
+      tx,
+      wallet,
+      WalletTransactionType.CHARGE,
+      amount,
+      {
+        balance: wallet.balance - amount,
+        frozen: wallet.frozen - amount,
+      },
+      lotId,
+    );
   }
 
-  payout(tx: Prisma.TransactionClient, wallet: LockedWallet, amount: number, lotId: number): Promise<LockedWallet> {
-    return this.apply(tx, wallet, WalletTransactionType.PAYOUT, amount, {
-      balance: wallet.balance + amount,
-      frozen: wallet.frozen,
-    }, lotId);
+  payout(
+    tx: Prisma.TransactionClient,
+    wallet: LockedWallet,
+    amount: number,
+    lotId: number,
+  ): Promise<LockedWallet> {
+    return this.apply(
+      tx,
+      wallet,
+      WalletTransactionType.PAYOUT,
+      amount,
+      {
+        balance: wallet.balance + amount,
+        frozen: wallet.frozen,
+      },
+      lotId,
+    );
   }
 
   private async apply(
@@ -168,6 +249,8 @@ export class WalletService {
   }
 
   private walletNotFound(): NotFoundException {
-    return new NotFoundException(apiError(ErrorCode.WALLET_NOT_FOUND, 'Wallet not found'));
+    return new NotFoundException(
+      apiError(ErrorCode.WALLET_NOT_FOUND, 'Wallet not found'),
+    );
   }
 }

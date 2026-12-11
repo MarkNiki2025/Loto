@@ -16,7 +16,10 @@ export const hashPassword = async (password: string): Promise<string> => {
   return `${salt.toString('base64')}:${key.toString('base64')}`;
 };
 
-export const verifyPassword = async (password: string, storedHash: string): Promise<boolean> => {
+export const verifyPassword = async (
+  password: string,
+  storedHash: string,
+): Promise<boolean> => {
   const [saltBase64, keyBase64] = storedHash.split(':');
 
   if (!saltBase64 || !keyBase64) {
@@ -24,7 +27,11 @@ export const verifyPassword = async (password: string, storedHash: string): Prom
   }
 
   const expectedKey = Buffer.from(keyBase64, 'base64');
-  const actualKey = await scryptAsync(password, Buffer.from(saltBase64, 'base64'), expectedKey.length);
+  const actualKey = await scryptAsync(
+    password,
+    Buffer.from(saltBase64, 'base64'),
+    expectedKey.length,
+  );
 
   return timingSafeEqual(actualKey, expectedKey);
 };

@@ -58,7 +58,11 @@ export interface ErrorResponseBody {
   details?: ErrorDetail[];
 }
 
-export const apiError = (code: ErrorCode, message: string, details?: ErrorDetail[]) => ({
+export const apiError = (
+  code: ErrorCode,
+  message: string,
+  details?: ErrorDetail[],
+) => ({
   code,
   message,
   ...(details ? { details } : {}),

@@ -4,7 +4,13 @@ import { type Locale, UserRole } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { AuthUserDto } from '../auth/dto/auth-response.dto.js';
 
-const USER_SELECT = { id: true, email: true, username: true, role: true, locale: true } as const;
+const USER_SELECT = {
+  id: true,
+  email: true,
+  username: true,
+  role: true,
+  locale: true,
+} as const;
 
 @Injectable()
 export class UsersService {
@@ -13,7 +19,10 @@ export class UsersService {
   async becomeSeller(user: AuthUserDto): Promise<AuthUserDto> {
     if (user.role === UserRole.ADMIN) {
       throw new ForbiddenException(
-        apiError(ErrorCode.USER_ADMIN_CANNOT_BECOME_SELLER, 'Admins cannot become sellers'),
+        apiError(
+          ErrorCode.USER_ADMIN_CANNOT_BECOME_SELLER,
+          'Admins cannot become sellers',
+        ),
       );
     }
 
