@@ -9,3 +9,4 @@ coverage
 Dockerfile*
 npm-debug.log*
 uploads
+src/generated

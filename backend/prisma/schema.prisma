@@ -1,0 +1,225 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum LotStatus {
+  DRAFT
+  MODERATION
+  SCHEDULED
+  LIVE
+  SOLD
+  UNSOLD
+  CANCELLED
+}
+
+enum WalletTransactionType {
+  DEPOSIT
+  FREEZE
+  UNFREEZE
+  CHARGE
+  PAYOUT
+}
+
+enum NotificationType {
+  OUTBID
+  WON
+  LOT_ENDING
+  LOT_SOLD
+  LOT_APPROVED
+  LOT_REJECTED
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  role         UserRole @default(USER)
+  isBlocked    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  wallet        Wallet?
+  refreshTokens RefreshToken[]
+  lots          Lot[]          @relation("LotSeller")
+  wonLots       Lot[]          @relation("LotWinner")
+  bids          Bid[]
+  autoBids      AutoBid[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Wallet {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   Int      @default(0)
+  frozen    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  transactions       WalletTransaction[]
+}
+
+model WalletTransaction {
+  id           String                @id @default(uuid(7)) @db.Uuid
+  walletId     String                @db.Uuid
+  wallet       Wallet                @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type         WalletTransactionType
+  amount       Int
+  balanceAfter Int
+  frozenAfter  Int
+  lotId        Int?
+  lot          Lot?                  @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  createdAt    DateTime              @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+model Category {
+  id     Int    @id @default(autoincrement())
+  slug   String @unique
+  nameUk String
+  nameEn String
+
+  lots Lot[]
+}
+
+model Lot {
+  id             Int       @id @default(autoincrement())
+  sellerId       String    @db.Uuid
+  seller         User      @relation("LotSeller", fields: [sellerId], references: [id])
+  categoryId     Int?
+  category       Category? @relation(fields: [categoryId], references: [id])
+  title          String
+  description    String    @default("")
+  status         LotStatus @default(DRAFT)
+  startPrice     Int?
+  minStep        Int?
+  currentPrice   Int?
+  bidCount       Int       @default(0)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  extensionCount Int       @default(0)
+  winnerId       String?   @db.Uuid
+  winner         User?     @relation("LotWinner", fields: [winnerId], references: [id])
+  rejectReason   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  images             LotImage[]
+  bids               Bid[]
+  autoBids           AutoBid[]
+  events             LotEvent[]
+  notifications      Notification[]
+  walletTransactions WalletTransaction[]
+
+  @@index([status, endsAt])
+  @@index([categoryId, status, endsAt])
+  @@index([sellerId, status])
+}
+
+model LotImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  lotId     Int
+  lot       Lot      @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  position  Int
+  path      String
+  thumbPath String
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@index([lotId, position])
+}
+
+model Bid {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  lotId          Int
+  lot            Lot      @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  bidderId       String   @db.Uuid
+  bidder         User     @relation(fields: [bidderId], references: [id])
+  amount         Int
+  isAuto         Boolean  @default(false)
+  idempotencyKey String
+  createdAt      DateTime @default(now())
+
+  @@unique([bidderId, idempotencyKey])
+  @@unique([lotId, amount])
+  @@index([lotId, createdAt])
+}
+
+model AutoBid {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  lotId     Int
+  lot       Lot      @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  maxAmount Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([lotId, userId])
+}
+
+model LotEvent {
+  id        Int      @id @default(autoincrement())
+  lotId     Int
+  lot       Lot      @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([lotId, id])
+}
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  lotId     Int?
+  lot       Lot?             @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String   @db.Uuid
+  actor      User     @relation(fields: [actorId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
