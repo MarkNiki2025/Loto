@@ -1,7 +1,0 @@
-import type { Request } from 'express';
-import type { User } from '../../generated/prisma/client.js';
-export type AuthUser = Pick<User, 'id' | 'email' | 'username' | 'role'>;
-export type AuthenticatedRequest = Request & {
-    user?: AuthUser;
-};
-export declare const CurrentUser: (...dataOrPipes: unknown[]) => ParameterDecorator;
