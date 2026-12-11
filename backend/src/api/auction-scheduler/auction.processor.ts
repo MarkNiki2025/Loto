@@ -21,6 +21,8 @@ export class AuctionProcessor extends WorkerHost {
         return this.runLotJob(job, (lotId) => this.auctionScheduler.startLot(lotId));
       case AuctionJob.CLOSE_LOT:
         return this.runLotJob(job, (lotId) => this.auctionScheduler.closeLot(lotId));
+      case AuctionJob.NOTIFY_ENDING:
+        return this.runLotJob(job, async (lotId) => `notified=${await this.auctionScheduler.notifyEnding(lotId)}`);
       case AuctionJob.RECOVER_LOTS:
         return this.runRecovery();
     }

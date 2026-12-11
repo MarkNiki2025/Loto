@@ -3,10 +3,12 @@ import { Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestj
 import type { Queue } from 'bullmq';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
-import { type LotEvent, LotStatus, type Prisma } from '../../generated/prisma/client.js';
+import { type LotEvent, LotStatus, NotificationType, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LotActor } from '../lots/constants/lot-transitions.js';
 import { LotsService } from '../lots/lots.service.js';
+import { LOT_ENDING_NOTICE_MS } from '../notifications/constants/notification.constants.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
@@ -26,7 +28,7 @@ import type {
   SchedulableLot,
 } from './types/types.js';
 
-const SKIPPED_RESULT: LotTransitionResult = { outcome: AuctionJobOutcome.SKIPPED, events: [] };
+const SKIPPED_RESULT: LotTransitionResult = { outcome: AuctionJobOutcome.SKIPPED, events: [], notifications: [] };
 
 @Injectable()
 export class AuctionSchedulerService implements OnModuleInit {
@@ -38,6 +40,7 @@ export class AuctionSchedulerService implements OnModuleInit {
     private readonly lotsService: LotsService,
     private readonly walletService: WalletService,
     private readonly realtime: RealtimeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -52,8 +55,11 @@ export class AuctionSchedulerService implements OnModuleInit {
     return this.schedule(AuctionJob.START_LOT, lotId, startsAt);
   }
 
-  scheduleClose(lotId: number, endsAt: Date): Promise<void> {
-    return this.schedule(AuctionJob.CLOSE_LOT, lotId, endsAt);
+  async scheduleClose(lotId: number, endsAt: Date): Promise<void> {
+    await Promise.all([
+      this.schedule(AuctionJob.CLOSE_LOT, lotId, endsAt),
+      this.schedule(AuctionJob.NOTIFY_ENDING, lotId, new Date(endsAt.getTime() - LOT_ENDING_NOTICE_MS)),
+    ]);
   }
 
   async startLot(lotId: number): Promise<AuctionJobOutcomeType> {
@@ -82,7 +88,7 @@ export class AuctionSchedulerService implements OnModuleInit {
         },
       });
 
-      return { outcome: AuctionJobOutcome.STARTED, events: [event] };
+      return { outcome: AuctionJobOutcome.STARTED, events: [event], notifications: [] };
     });
 
     return this.publish(result);
@@ -104,7 +110,7 @@ export class AuctionSchedulerService implements OnModuleInit {
         const winningBid = await tx.bid.findFirst({
           where: { lotId },
           orderBy: { amount: 'desc' },
-          select: { id: true, bidderId: true, amount: true },
+          select: { id: true, bidderId: true, amount: true, bidder: { select: { username: true } } },
         });
 
         if (!winningBid) {
@@ -113,7 +119,7 @@ export class AuctionSchedulerService implements OnModuleInit {
             tx,
           });
           const event = await this.recordClosed(tx, lotId, { status: LotStatus.UNSOLD });
-          return { outcome: AuctionJobOutcome.UNSOLD, events: [event] };
+          return { outcome: AuctionJobOutcome.UNSOLD, events: [event], notifications: [] };
         }
 
         const wallets = await this.walletService.lockWallets(tx, [winningBid.bidderId, lot.sellerId]);
@@ -140,12 +146,70 @@ export class AuctionSchedulerService implements OnModuleInit {
           finalPrice: winningBid.amount,
         });
 
-        return { outcome: AuctionJobOutcome.SOLD, events: [event] };
+        const notifications = await this.notifications.createMany(tx, [
+          {
+            userId: winningBid.bidderId,
+            type: NotificationType.WON,
+            lotId,
+            payload: { lotId, lotTitle: lot.title, amount: winningBid.amount },
+          },
+          {
+            userId: lot.sellerId,
+            type: NotificationType.LOT_SOLD,
+            lotId,
+            payload: {
+              lotId,
+              lotTitle: lot.title,
+              amount: winningBid.amount,
+              winnerUsername: winningBid.bidder.username,
+            },
+          },
+        ]);
+
+        return { outcome: AuctionJobOutcome.SOLD, events: [event], notifications };
       },
       { timeout: SETTLEMENT_TRANSACTION_TIMEOUT_MS },
     );
 
     return this.publish(result);
+  }
+
+  async notifyEnding(lotId: number): Promise<number> {
+    const notifications = await this.prisma.$transaction(async (tx) => {
+      const lot = await this.lockLot(tx, lotId);
+
+      if (!lot || lot.status !== LotStatus.LIVE || !lot.endsAt || lot.endsAt.getTime() <= Date.now()) {
+        return [];
+      }
+
+      const bidders = await tx.bid.findMany({
+        where: { lotId },
+        distinct: ['bidderId'],
+        select: { bidderId: true },
+      });
+
+      const alreadyNotified = await tx.notification.findMany({
+        where: { lotId, type: NotificationType.LOT_ENDING },
+        select: { userId: true },
+      });
+      const notifiedIds = new Set(alreadyNotified.map(({ userId }) => userId));
+      const endsAt = lot.endsAt.toISOString();
+
+      return this.notifications.createMany(
+        tx,
+        bidders
+          .filter(({ bidderId }) => !notifiedIds.has(bidderId))
+          .map(({ bidderId }) => ({
+            userId: bidderId,
+            type: NotificationType.LOT_ENDING,
+            lotId,
+            payload: { lotId, lotTitle: lot.title, endsAt },
+          })),
+      );
+    });
+
+    await this.notifications.deliver(notifications);
+    return notifications.length;
   }
 
   async recoverOverdueLots(): Promise<RecoveryResult> {
@@ -189,8 +253,9 @@ export class AuctionSchedulerService implements OnModuleInit {
     return result;
   }
 
-  private publish(result: LotTransitionResult): AuctionJobOutcomeType {
+  private async publish(result: LotTransitionResult): Promise<AuctionJobOutcomeType> {
     this.realtime.publishLotEvents(result.events);
+    await this.notifications.deliver(result.notifications);
     return result.outcome;
   }
 
@@ -219,7 +284,7 @@ export class AuctionSchedulerService implements OnModuleInit {
 
   private async lockLot(tx: Prisma.TransactionClient, lotId: number): Promise<SchedulableLot | undefined> {
     const [lot] = await tx.$queryRaw<SchedulableLot[]>`
-      SELECT "id", "sellerId", "status", "startPrice", "currentPrice", "startsAt", "endsAt"
+      SELECT "id", "sellerId", "title", "status", "startPrice", "currentPrice", "startsAt", "endsAt"
       FROM "Lot"
       WHERE "id" = ${lotId}
       FOR UPDATE

@@ -12,6 +12,7 @@ import {
   ANTI_SNIPING_MAX_EXTENSIONS,
 } from '../src/api/bids/constants/bid.constants.js';
 import { LotsService } from '../src/api/lots/lots.service.js';
+import { NotificationsService } from '../src/api/notifications/notifications.service.js';
 import { RealtimeService } from '../src/api/realtime/realtime.service.js';
 import { WalletService } from '../src/api/wallet/wallet.service.js';
 import { LotEventType } from '../src/common/constants/lot-events.js';
@@ -93,9 +94,9 @@ beforeAll(async () => {
   } as unknown as Queue<AuctionJobData, void, AuctionJobName>;
 
   const realtime = new RealtimeService(prisma);
-
-  scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma), wallets, realtime);
-  bids = new BidsService(prisma, wallets, scheduler, realtime);
+  const notifications = new NotificationsService(prisma, realtime);
+  scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma, realtime), wallets, realtime, notifications);
+  bids = new BidsService(prisma, wallets, scheduler, realtime, notifications);
 });
 
 beforeEach(() => {

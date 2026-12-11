@@ -7,11 +7,12 @@ import {
 } from '@nestjs/common';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
-import { type LotEvent, LotStatus, Prisma } from '../../generated/prisma/client.js';
+import { type LotEvent, LotStatus, NotificationType, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
 import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
 import type { DbClient } from '../lots/types/type.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
@@ -50,6 +51,7 @@ export class BidsService {
     private readonly walletService: WalletService,
     private readonly auctionScheduler: AuctionSchedulerService,
     private readonly realtime: RealtimeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async placeBid(
@@ -94,6 +96,7 @@ export class BidsService {
     }
 
     this.realtime.publishLotEvents(result.events);
+    await this.notifications.deliver(result.notifications);
 
     if (result.extendedEndsAt) {
       await this.auctionScheduler.scheduleClose(lotId, result.extendedEndsAt);
@@ -239,12 +242,32 @@ export class BidsService {
       events.push(extendedEvent);
     }
 
+    const notifications = await this.notifications.createMany(
+      tx,
+      outbidUserId
+        ? [
+            {
+              userId: outbidUserId,
+              type: NotificationType.OUTBID,
+              lotId,
+              payload: {
+                lotId,
+                lotTitle: lot.title,
+                amount,
+                byUsername: bid.bidder.username,
+              },
+            },
+          ]
+        : [],
+    );
+
     return {
       bid,
       lot: updatedLot,
       outbidUserId,
       extendedEndsAt: extension?.endsAt ?? null,
       events,
+      notifications,
     };
   }
 
@@ -253,7 +276,7 @@ export class BidsService {
     lotId: number,
   ): Promise<LockedLot> {
     const [lot] = await tx.$queryRaw<LockedLot[]>`
-      SELECT "id", "sellerId", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt", "extensionCount"
+      SELECT "id", "sellerId", "title", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt", "extensionCount"
       FROM "Lot"
       WHERE "id" = ${lotId}
       FOR UPDATE
@@ -389,6 +412,13 @@ export class BidsService {
       select: LOT_STATE_SELECT,
     });
 
-    return { bid, lot, outbidUserId: null, extendedEndsAt: null, events: [] };
+    return {
+      bid,
+      lot,
+      outbidUserId: null,
+      extendedEndsAt: null,
+      events: [],
+      notifications: [],
+    };
   }
 }

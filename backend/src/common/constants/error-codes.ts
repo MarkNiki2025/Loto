@@ -43,6 +43,8 @@ export const ErrorCode = {
 
   WALLET_NOT_FOUND: 'WALLET_NOT_FOUND',
   WALLET_INSUFFICIENT_FUNDS: 'WALLET_INSUFFICIENT_FUNDS',
+
+  NOTIFICATION_NOT_FOUND: 'NOTIFICATION_NOT_FOUND',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

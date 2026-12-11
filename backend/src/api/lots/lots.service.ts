@@ -16,6 +16,8 @@ import { decodeCursor, encodeCursor } from '../../utils/cursor.js';
 import { CATALOG_SORT_FIELDS, CATALOG_STATUS_FILTERS } from './constants/catalog.constants.js';
 import { LOT_MAX_DURATION_MS, LOT_MIN_DURATION_MS } from './constants/lot-limits.js';
 import { canTransition, LotActor, PUBLIC_LOT_STATUSES } from './constants/lot-transitions.js';
+import { LotEventType } from '../../common/constants/lot-events.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import type { CatalogQueryDto } from './dto/catalog-query.dto.js';
 import type { CatalogPageDto, LotCardDto } from './dto/catalog-response.dto.js';
 import type { CreateLotDto } from './dto/create-lot.dto.js';
@@ -65,7 +67,10 @@ const DATE_SORT_FIELDS: readonly CatalogSortField[] = ['endsAt', 'createdAt'];
 
 @Injectable()
 export class LotsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeService,
+  ) {}
 
   async create(sellerId: string, dto: CreateLotDto): Promise<LotResponseDto> {
     await this.assertCategoryExists(dto.categoryId);
@@ -227,9 +232,31 @@ export class LotsService {
     lotId: number,
   ): Promise<LotResponseDto> {
     const lot = await this.findOwnedLot(sellerId, lotId);
-    return this.transition(lotId, lot.status, LotStatus.CANCELLED, {
-      actor: LotActor.SELLER,
+
+    const { updated, event } = await this.prisma.$transaction(async (tx) => {
+      const updated = await this.transition(
+        lotId,
+        lot.status,
+        LotStatus.CANCELLED,
+        { actor: LotActor.SELLER, tx },
+      );
+
+      const event = await tx.lotEvent.create({
+        data: {
+          lotId,
+          type: LotEventType.LOT_CANCELLED,
+          payload: {
+            status: LotStatus.CANCELLED,
+            cancelledBy: LotActor.SELLER,
+          },
+        },
+      });
+
+      return { updated, event };
     });
+
+    this.realtime.publishLotEvents([event]);
+    return updated;
   }
 
   async getLot(

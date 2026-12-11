@@ -1,10 +1,11 @@
-import type { LotEvent, LotStatus } from '../../../generated/prisma/client.js';
+import type { LotEvent, LotStatus, Notification } from '../../../generated/prisma/client.js';
 import type { BidDto, BidLotStateDto } from '../dto/bid-response.dto.js';
 import type { LotEventType } from '../../../common/constants/lot-events.js';
 
 export interface LockedLot {
   id: number;
   sellerId: string;
+  title: string;
   status: LotStatus;
   startPrice: number | null;
   minStep: number | null;
@@ -25,6 +26,7 @@ export interface PlaceBidResult {
   outbidUserId: string | null;
   extendedEndsAt: Date | null;
   events: LotEvent[];
+  notifications: Notification[];
 }
 
 export type LotEventTypeValue =
