@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
+import { LotEventType } from '../../common/constants/lot-events.js';
 import { LotStatus, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
@@ -16,7 +17,6 @@ import {
   BID_TRANSACTION_TIMEOUT_MS,
   IDEMPOTENCY_KEY_MAX_LENGTH,
   IDEMPOTENCY_KEY_MIN_LENGTH,
-  LotEventType,
 } from './constants/bid.constants.js';
 import type { BidsPageDto } from './dto/bid-response.dto.js';
 import type { BidsQueryDto } from './dto/bids-query.dto.js';
