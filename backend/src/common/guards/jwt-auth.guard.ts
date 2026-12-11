@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { AccessTokenPayload } from '../../config/jwt.config.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { IS_PUBLIC_KEY } from '../constants/auth.constants.js';
+import { apiError, ErrorCode } from '../constants/error-codes.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 
 @Injectable()
@@ -34,22 +35,22 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractBearerToken(request);
 
     if (!token) {
-      throw new UnauthorizedException('Missing access token');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_MISSING_ACCESS_TOKEN, 'Missing access token'));
     }
 
     const payload = await this.verifyToken(token);
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, username: true, role: true, isBlocked: true },
+      select: { id: true, email: true, username: true, role: true, locale: true, isBlocked: true },
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException(apiError(ErrorCode.AUTH_USER_NOT_FOUND, 'User not found'));
     }
 
     if (user.isBlocked) {
-      throw new ForbiddenException('User is blocked');
+      throw new ForbiddenException(apiError(ErrorCode.AUTH_USER_BLOCKED, 'User is blocked'));
     }
 
     const { isBlocked: _isBlocked, ...authUser } = user;
@@ -67,7 +68,9 @@ export class JwtAuthGuard implements CanActivate {
     try {
       return await this.jwtService.verifyAsync<AccessTokenPayload>(token);
     } catch {
-      throw new UnauthorizedException('Invalid or expired access token');
+      throw new UnauthorizedException(
+        apiError(ErrorCode.AUTH_INVALID_ACCESS_TOKEN, 'Invalid or expired access token'),
+      );
     }
   }
 }
