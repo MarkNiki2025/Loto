@@ -1,0 +1,269 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
+import { LotStatus, Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
+import type { DbClient } from '../lots/types/type.js';
+import { WalletService } from '../wallet/wallet.service.js';
+import {
+  BID_TRANSACTION_MAX_WAIT_MS,
+  BID_TRANSACTION_TIMEOUT_MS,
+  IDEMPOTENCY_KEY_MAX_LENGTH,
+  IDEMPOTENCY_KEY_MIN_LENGTH,
+  LotEventType,
+} from './constants/bid.constants.js';
+import type { BidsPageDto } from './dto/bid-response.dto.js';
+import type { BidsQueryDto } from './dto/bids-query.dto.js';
+import type { BidLeader, LockedLot, PlaceBidResult } from './types/type.js';
+
+const BID_SELECT = {
+  id: true,
+  amount: true,
+  isAuto: true,
+  createdAt: true,
+  bidder: { select: { id: true, username: true } },
+} satisfies Prisma.BidSelect;
+
+const LOT_STATE_SELECT = {
+  id: true,
+  currentPrice: true,
+  bidCount: true,
+  endsAt: true,
+} satisfies Prisma.LotSelect;
+
+@Injectable()
+export class BidsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly walletService: WalletService,
+  ) {}
+
+  async placeBid(
+    userId: string,
+    lotId: number,
+    amount: number,
+    idempotencyKey: string | undefined,
+  ): Promise<PlaceBidResult> {
+    const key = this.validateIdempotencyKey(idempotencyKey);
+
+    const replay = await this.findReplay(this.prisma, userId, lotId, key);
+    if (replay) {
+      return replay;
+    }
+
+    try {
+      return await this.prisma.$transaction((tx) => this.placeBidInTransaction(tx, userId, lotId, amount, key), {
+        maxWait: BID_TRANSACTION_MAX_WAIT_MS,
+        timeout: BID_TRANSACTION_TIMEOUT_MS,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const duplicate = await this.findReplay(this.prisma, userId, lotId, key);
+        if (duplicate) {
+          return duplicate;
+        }
+      }
+      throw error;
+    }
+  }
+
+  async getBids(lotId: number, query: BidsQueryDto): Promise<BidsPageDto> {
+    const isVisible = await this.prisma.lot.count({
+      where: { id: lotId, status: { in: [...PUBLIC_LOT_STATUSES] } },
+    });
+
+    if (!isVisible) {
+      throw new NotFoundException(apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'));
+    }
+
+    const rows = await this.prisma.bid.findMany({
+      where: { lotId, ...(query.cursor ? { amount: { lt: query.cursor } } : {}) },
+      orderBy: { amount: 'desc' },
+      take: query.limit + 1,
+      select: BID_SELECT,
+    });
+
+    const items = rows.slice(0, query.limit);
+    const hasMore = rows.length > query.limit;
+
+    return { items, nextCursor: hasMore ? (items.at(-1)?.amount ?? null) : null };
+  }
+
+  private async placeBidInTransaction(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    lotId: number,
+    amount: number,
+    idempotencyKey: string,
+  ): Promise<PlaceBidResult> {
+    const lot = await this.lockLot(tx, lotId);
+
+    const replay = await this.findReplay(tx, userId, lotId, idempotencyKey);
+    if (replay) {
+      return replay;
+    }
+
+    this.assertBiddable(lot, userId, amount);
+
+    const leader = await tx.bid.findFirst({
+      where: { lotId },
+      orderBy: { amount: 'desc' },
+      select: { bidderId: true, amount: true },
+    });
+
+    const outbidUserId = leader && leader.bidderId !== userId ? leader.bidderId : null;
+    const wallets = await this.walletService.lockWallets(tx, outbidUserId ? [userId, outbidUserId] : [userId]);
+
+    const bidderWallet = wallets.get(userId);
+    if (!bidderWallet) {
+      throw new NotFoundException(apiError(ErrorCode.WALLET_NOT_FOUND, 'Wallet not found'));
+    }
+
+    const alreadyFrozen = this.getOwnFrozenAmount(leader, userId);
+    await this.walletService.freeze(tx, bidderWallet, amount - alreadyFrozen, lotId);
+
+    if (leader && outbidUserId) {
+      const outbidWallet = wallets.get(outbidUserId);
+      if (outbidWallet) {
+        await this.walletService.unfreeze(tx, outbidWallet, leader.amount, lotId);
+      }
+    }
+
+    const bid = await tx.bid.create({
+      data: { lotId, bidderId: userId, amount, idempotencyKey },
+      select: BID_SELECT,
+    });
+
+    const updatedLot = await tx.lot.update({
+      where: { id: lotId },
+      data: { currentPrice: amount, bidCount: { increment: 1 } },
+      select: LOT_STATE_SELECT,
+    });
+
+    await tx.lotEvent.create({
+      data: {
+        lotId,
+        type: LotEventType.BID_PLACED,
+        payload: {
+          bidId: bid.id,
+          bidderId: userId,
+          bidderUsername: bid.bidder.username,
+          amount,
+          outbidUserId,
+          currentPrice: amount,
+          bidCount: updatedLot.bidCount,
+        },
+      },
+    });
+
+    return { bid, lot: updatedLot, outbidUserId };
+  }
+
+  private async lockLot(tx: Prisma.TransactionClient, lotId: number): Promise<LockedLot> {
+    const [lot] = await tx.$queryRaw<LockedLot[]>`
+      SELECT "id", "sellerId", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt"
+      FROM "Lot"
+      WHERE "id" = ${lotId}
+      FOR UPDATE
+    `;
+
+    if (!lot) {
+      throw new NotFoundException(apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'));
+    }
+
+    return lot;
+  }
+
+  private assertBiddable(lot: LockedLot, userId: string, amount: number): void {
+    if (lot.status !== LotStatus.LIVE) {
+      throw new ConflictException(apiError(ErrorCode.BID_LOT_NOT_LIVE, 'Lot is not accepting bids'));
+    }
+
+    if (!lot.endsAt || lot.endsAt.getTime() <= Date.now()) {
+      throw new ConflictException(apiError(ErrorCode.BID_LOT_ENDED, 'Auction has already ended'));
+    }
+
+    if (lot.sellerId === userId) {
+      throw new ForbiddenException(apiError(ErrorCode.BID_OWN_LOT, 'Seller cannot bid on own lot'));
+    }
+
+    const minAmount = this.getMinAmount(lot);
+
+    if (amount < minAmount) {
+      throw new ConflictException(
+        apiError(ErrorCode.BID_TOO_LOW, `Bid must be at least ${minAmount}`, [
+          { field: 'amount', rule: 'bidTooLow', params: { minAmount } },
+        ]),
+      );
+    }
+  }
+
+  private getMinAmount(lot: LockedLot): number {
+    const startPrice = lot.startPrice ?? 1;
+
+    if (lot.bidCount === 0 || lot.currentPrice === null) {
+      return startPrice;
+    }
+
+    return lot.currentPrice + (lot.minStep ?? 1);
+  }
+
+  private getOwnFrozenAmount(leader: BidLeader | null, userId: string): number {
+    return leader?.bidderId === userId ? leader.amount : 0;
+  }
+
+  private validateIdempotencyKey(key: string | undefined): string {
+    const trimmed = key?.trim();
+
+    if (
+      !trimmed ||
+      trimmed.length < IDEMPOTENCY_KEY_MIN_LENGTH ||
+      trimmed.length > IDEMPOTENCY_KEY_MAX_LENGTH
+    ) {
+      throw new BadRequestException(
+        apiError(ErrorCode.BID_IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key header is required', [
+          {
+            field: 'Idempotency-Key',
+            rule: 'length',
+            params: { min: IDEMPOTENCY_KEY_MIN_LENGTH, max: IDEMPOTENCY_KEY_MAX_LENGTH },
+          },
+        ]),
+      );
+    }
+
+    return trimmed;
+  }
+
+  private async findReplay(
+    db: DbClient,
+    userId: string,
+    lotId: number,
+    idempotencyKey: string,
+  ): Promise<PlaceBidResult | null> {
+    const existing = await db.bid.findUnique({
+      where: { bidderId_idempotencyKey: { bidderId: userId, idempotencyKey } },
+      select: { ...BID_SELECT, lotId: true },
+    });
+
+    if (!existing) {
+      return null;
+    }
+
+    if (existing.lotId !== lotId) {
+      throw new ConflictException(
+        apiError(ErrorCode.BID_IDEMPOTENCY_KEY_REUSED, 'Idempotency-Key was already used for another lot'),
+      );
+    }
+
+    const { lotId: _lotId, ...bid } = existing;
+    const lot = await db.lot.findUniqueOrThrow({ where: { id: lotId }, select: LOT_STATE_SELECT });
+
+    return { bid, lot, outbidUserId: null };
+  }
+}

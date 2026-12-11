@@ -5,6 +5,7 @@ import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LotActor } from '../lots/constants/lot-transitions.js';
 import type { LotResponseDto } from '../lots/dto/lot-response.dto.js';
 import { LotsService } from '../lots/lots.service.js';
+import { WalletService } from '../wallet/wallet.service.js';
 import type { AuditActionType } from './types/type.js';
 
 export const AuditAction = {
@@ -18,6 +19,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly lotsService: LotsService,
+    private readonly walletService: WalletService,
   ) {}
 
   getModerationQueue(): Promise<LotResponseDto[]> {
@@ -80,6 +82,10 @@ export class AdminService {
         tx,
       });
 
+      if (lot.status === LotStatus.LIVE) {
+        await this.releaseLeaderFunds(tx, lotId);
+      }
+
       await this.writeAudit(tx, adminId, AuditAction.LOT_CANCELLED, lotId, {
         from: lot.status,
         to: LotStatus.CANCELLED,
@@ -88,6 +94,21 @@ export class AdminService {
 
       return updated;
     });
+  }
+
+  private async releaseLeaderFunds(tx: Prisma.TransactionClient, lotId: number): Promise<void> {
+    const leader = await tx.bid.findFirst({
+      where: { lotId },
+      orderBy: { amount: 'desc' },
+      select: { bidderId: true, amount: true },
+    });
+
+    if (!leader) {
+      return;
+    }
+
+    const wallet = await this.walletService.lockOne(tx, leader.bidderId);
+    await this.walletService.unfreeze(tx, wallet, leader.amount, lotId);
   }
 
   private async writeAudit(
