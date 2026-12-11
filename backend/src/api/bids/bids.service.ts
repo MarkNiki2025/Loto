@@ -5,28 +5,48 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
-import { type LotEvent, LotStatus, NotificationType, Prisma } from '../../generated/prisma/client.js';
+import {
+  type LotEvent,
+  LotStatus,
+  NotificationType,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
 import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
 import type { DbClient } from '../lots/types/type.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import type { CreateNotificationInput } from '../notifications/types/type.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
   ANTI_SNIPING_EXTENSION_MS,
   ANTI_SNIPING_MAX_EXTENSIONS,
   ANTI_SNIPING_WINDOW_MS,
+  AUTO_BID_KEY_PREFIX,
+  AUTO_BID_MAX_ROUNDS,
+  AutoBidStopReason,
   BID_TRANSACTION_MAX_WAIT_MS,
   BID_TRANSACTION_TIMEOUT_MS,
   IDEMPOTENCY_KEY_MAX_LENGTH,
   IDEMPOTENCY_KEY_MIN_LENGTH,
 } from './constants/bid.constants.js';
-import type { BidsPageDto } from './dto/bid-response.dto.js';
+import type { BidLotStateDto, BidsPageDto } from './dto/bid-response.dto.js';
 import type { BidsQueryDto } from './dto/bids-query.dto.js';
-import type { BidLeader, LockedLot, LotExtension, PlaceBidResult } from './types/type.js';
+import type {
+  ActiveAutoBid,
+  AutoBidChallenger,
+  BiddingContext,
+  BiddingOutcome,
+  LockedLot,
+  LotExtension,
+  LotLockedHook,
+  PlaceBidResult,
+  PlacedBid,
+} from './types/type.js';
 
 const BID_SELECT = {
   id: true,
@@ -43,6 +63,11 @@ const LOT_STATE_SELECT = {
   endsAt: true,
   extensionCount: true,
 } satisfies Prisma.LotSelect;
+
+const TRANSACTION_OPTIONS = {
+  maxWait: BID_TRANSACTION_MAX_WAIT_MS,
+  timeout: BID_TRANSACTION_TIMEOUT_MS,
+};
 
 @Injectable()
 export class BidsService {
@@ -72,10 +97,7 @@ export class BidsService {
     try {
       result = await this.prisma.$transaction(
         (tx) => this.placeBidInTransaction(tx, userId, lotId, amount, key),
-        {
-          maxWait: BID_TRANSACTION_MAX_WAIT_MS,
-          timeout: BID_TRANSACTION_TIMEOUT_MS,
-        },
+        TRANSACTION_OPTIONS,
       );
     } catch (error) {
       if (
@@ -95,14 +117,27 @@ export class BidsService {
       throw error;
     }
 
-    this.realtime.publishLotEvents(result.events);
-    await this.notifications.deliver(result.notifications);
-
-    if (result.extendedEndsAt) {
-      await this.auctionScheduler.scheduleClose(lotId, result.extendedEndsAt);
-    }
-
+    await this.afterCommit(lotId, result);
     return result;
+  }
+
+  async runAutoBids(
+    lotId: number,
+    prepare: LotLockedHook,
+  ): Promise<BidLotStateDto> {
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const lot = await this.lockLot(tx, lotId);
+      await prepare(tx, lot);
+
+      const context = await this.openContext(tx, lot, []);
+      const extension = this.getExtension(lot);
+      await this.resolveAutoBids(context);
+
+      return this.finish(context, extension);
+    }, TRANSACTION_OPTIONS);
+
+    await this.afterCommit(lotId, outcome);
+    return outcome.lot;
   }
 
   async getBids(lotId: number, query: BidsQueryDto): Promise<BidsPageDto> {
@@ -135,163 +170,7 @@ export class BidsService {
     };
   }
 
-  private async placeBidInTransaction(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    lotId: number,
-    amount: number,
-    idempotencyKey: string,
-  ): Promise<PlaceBidResult> {
-    const lot = await this.lockLot(tx, lotId);
-
-    const replay = await this.findReplay(tx, userId, lotId, idempotencyKey);
-    if (replay) {
-      return replay;
-    }
-
-    this.assertBiddable(lot, userId, amount);
-    const extension = this.getExtension(lot);
-
-    const leader = await tx.bid.findFirst({
-      where: { lotId },
-      orderBy: { amount: 'desc' },
-      select: { bidderId: true, amount: true },
-    });
-
-    const outbidUserId =
-      leader && leader.bidderId !== userId ? leader.bidderId : null;
-    const wallets = await this.walletService.lockWallets(
-      tx,
-      outbidUserId ? [userId, outbidUserId] : [userId],
-    );
-
-    const bidderWallet = wallets.get(userId);
-    if (!bidderWallet) {
-      throw new NotFoundException(
-        apiError(ErrorCode.WALLET_NOT_FOUND, 'Wallet not found'),
-      );
-    }
-
-    const alreadyFrozen = this.getOwnFrozenAmount(leader, userId);
-    await this.walletService.freeze(
-      tx,
-      bidderWallet,
-      amount - alreadyFrozen,
-      lotId,
-    );
-
-    if (leader && outbidUserId) {
-      const outbidWallet = wallets.get(outbidUserId);
-      if (outbidWallet) {
-        await this.walletService.unfreeze(
-          tx,
-          outbidWallet,
-          leader.amount,
-          lotId,
-        );
-      }
-    }
-
-    const bid = await tx.bid.create({
-      data: { lotId, bidderId: userId, amount, idempotencyKey },
-      select: BID_SELECT,
-    });
-
-    const updatedLot = await tx.lot.update({
-      where: { id: lotId },
-      data: {
-        currentPrice: amount,
-        bidCount: { increment: 1 },
-        ...(extension ? { endsAt: extension.endsAt, extensionCount: extension.extensionCount } : {}),
-      },
-      select: LOT_STATE_SELECT,
-    });
-
-    const events: LotEvent[] = [];
-
-    const bidEvent = await tx.lotEvent.create({
-      data: {
-        lotId,
-        type: LotEventType.BID_PLACED,
-        payload: {
-          bidId: bid.id,
-          bidderId: userId,
-          bidderUsername: bid.bidder.username,
-          amount,
-          outbidUserId,
-          currentPrice: amount,
-          bidCount: updatedLot.bidCount,
-        },
-      },
-    });
-    events.push(bidEvent);
-
-    if (extension) {
-      const extendedEvent = await tx.lotEvent.create({
-        data: {
-          lotId,
-          type: LotEventType.LOT_EXTENDED,
-          payload: {
-            endsAt: extension.endsAt.toISOString(),
-            extensionCount: extension.extensionCount,
-            maxExtensions: ANTI_SNIPING_MAX_EXTENSIONS,
-            extendedByMs: ANTI_SNIPING_EXTENSION_MS,
-          },
-        },
-      });
-      events.push(extendedEvent);
-    }
-
-    const notifications = await this.notifications.createMany(
-      tx,
-      outbidUserId
-        ? [
-            {
-              userId: outbidUserId,
-              type: NotificationType.OUTBID,
-              lotId,
-              payload: {
-                lotId,
-                lotTitle: lot.title,
-                amount,
-                byUsername: bid.bidder.username,
-              },
-            },
-          ]
-        : [],
-    );
-
-    return {
-      bid,
-      lot: updatedLot,
-      outbidUserId,
-      extendedEndsAt: extension?.endsAt ?? null,
-      events,
-      notifications,
-    };
-  }
-
-  private async lockLot(
-    tx: Prisma.TransactionClient,
-    lotId: number,
-  ): Promise<LockedLot> {
-    const [lot] = await tx.$queryRaw<LockedLot[]>`
-      SELECT "id", "sellerId", "title", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt", "extensionCount"
-      FROM "Lot"
-      WHERE "id" = ${lotId}
-      FOR UPDATE
-    `;
-
-    if (!lot) {
-      throw new NotFoundException(
-        apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'),
-      );
-    }
-
-    return lot;
-  }
-
-  private assertBiddable(lot: LockedLot, userId: string, amount: number): void {
+  assertBiddable(lot: LockedLot, userId: string, amount: number): void {
     if (lot.status !== LotStatus.LIVE) {
       throw new ConflictException(
         apiError(ErrorCode.BID_LOT_NOT_LIVE, 'Lot is not accepting bids'),
@@ -321,6 +200,382 @@ export class BidsService {
     }
   }
 
+  private async placeBidInTransaction(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    lotId: number,
+    amount: number,
+    idempotencyKey: string,
+  ): Promise<PlaceBidResult> {
+    const lot = await this.lockLot(tx, lotId);
+
+    const replay = await this.findReplay(tx, userId, lotId, idempotencyKey);
+    if (replay) {
+      return replay;
+    }
+
+    this.assertBiddable(lot, userId, amount);
+
+    const context = await this.openContext(tx, lot, [userId]);
+    const extension = this.getExtension(lot);
+
+    const manual = await this.applyBid(
+      context,
+      userId,
+      amount,
+      idempotencyKey,
+      false,
+    );
+    await this.resolveAutoBids(context);
+
+    const outcome = await this.finish(context, extension);
+
+    return {
+      ...outcome,
+      bid: manual.bid,
+      outbidUserId: manual.previousLeaderId,
+    };
+  }
+
+  private async openContext(
+    tx: Prisma.TransactionClient,
+    lot: LockedLot,
+    userIds: string[],
+  ): Promise<BiddingContext> {
+    const leader = await tx.bid.findFirst({
+      where: { lotId: lot.id },
+      orderBy: { amount: 'desc' },
+      select: { bidderId: true, amount: true },
+    });
+
+    const autoBids = await tx.autoBid.findMany({
+      where: { lotId: lot.id, isActive: true, userId: { not: lot.sellerId } },
+      orderBy: { createdAt: 'asc' },
+      select: { userId: true, maxAmount: true, createdAt: true },
+    });
+
+    const wallets = await this.walletService.lockWallets(tx, [
+      ...userIds,
+      ...(leader ? [leader.bidderId] : []),
+      ...autoBids.map(({ userId }) => userId),
+    ]);
+
+    return {
+      tx,
+      lot,
+      leader,
+      wallets,
+      autoBids,
+      placed: [],
+      displaced: new Set(),
+      stopped: new Map(),
+    };
+  }
+
+  private async applyBid(
+    context: BiddingContext,
+    userId: string,
+    amount: number,
+    idempotencyKey: string,
+    isAuto: boolean,
+  ): Promise<PlacedBid> {
+    const { tx, lot, leader, wallets } = context;
+
+    const wallet = wallets.get(userId);
+    if (!wallet) {
+      throw new NotFoundException(
+        apiError(ErrorCode.WALLET_NOT_FOUND, 'Wallet not found'),
+      );
+    }
+
+    const ownFrozen = leader?.bidderId === userId ? leader.amount : 0;
+    wallets.set(
+      userId,
+      await this.walletService.freeze(tx, wallet, amount - ownFrozen, lot.id),
+    );
+
+    const previousLeaderId =
+      leader && leader.bidderId !== userId ? leader.bidderId : null;
+
+    if (leader && previousLeaderId) {
+      const previousWallet = wallets.get(previousLeaderId);
+      if (previousWallet) {
+        wallets.set(
+          previousLeaderId,
+          await this.walletService.unfreeze(
+            tx,
+            previousWallet,
+            leader.amount,
+            lot.id,
+          ),
+        );
+      }
+      context.displaced.add(previousLeaderId);
+    }
+
+    const bid = await tx.bid.create({
+      data: { lotId: lot.id, bidderId: userId, amount, isAuto, idempotencyKey },
+      select: BID_SELECT,
+    });
+
+    context.leader = { bidderId: userId, amount };
+    const placed = { bid, previousLeaderId };
+    context.placed.push(placed);
+
+    return placed;
+  }
+
+  private async resolveAutoBids(context: BiddingContext): Promise<void> {
+    for (let round = 0; round < AUTO_BID_MAX_ROUNDS; round += 1) {
+      const minAmount = this.getNextAmount(context);
+      const leaderId = context.leader?.bidderId ?? null;
+      const active = context.autoBids.filter(
+        ({ userId }) => !context.stopped.has(userId),
+      );
+
+      const challengers: AutoBidChallenger[] = [];
+
+      for (const autoBid of active) {
+        if (autoBid.userId === leaderId) {
+          continue;
+        }
+
+        const limit = this.getAutoBidLimit(context, autoBid);
+
+        if (limit >= minAmount) {
+          challengers.push({ autoBid, limit });
+        } else {
+          context.stopped.set(
+            autoBid.userId,
+            autoBid.maxAmount >= minAmount
+              ? AutoBidStopReason.INSUFFICIENT_FUNDS
+              : AutoBidStopReason.OUTBID,
+          );
+        }
+      }
+
+      if (challengers.length === 0) {
+        return;
+      }
+
+      challengers.sort(
+        (a, b) =>
+          b.limit - a.limit ||
+          a.autoBid.createdAt.getTime() - b.autoBid.createdAt.getTime(),
+      );
+      const [best, runnerUp] = challengers;
+
+      const leaderAutoBid = active.find(({ userId }) => userId === leaderId);
+      const leaderLimit = leaderAutoBid
+        ? this.getAutoBidLimit(context, leaderAutoBid)
+        : (context.leader?.amount ?? 0);
+      const step = context.lot.minStep ?? 1;
+
+      const leaderHolds =
+        leaderId !== null &&
+        leaderAutoBid !== undefined &&
+        (leaderLimit > best.limit ||
+          (leaderLimit === best.limit &&
+            leaderAutoBid.createdAt <= best.autoBid.createdAt));
+
+      if (leaderHolds) {
+        await this.applyBid(
+          context,
+          leaderId,
+          Math.min(leaderLimit, best.limit + step),
+          this.autoBidKey(),
+          true,
+        );
+        continue;
+      }
+
+      const rivalLimit = Math.max(leaderLimit, runnerUp?.limit ?? 0);
+
+      await this.applyBid(
+        context,
+        best.autoBid.userId,
+        Math.max(minAmount, Math.min(best.limit, rivalLimit + step)),
+        this.autoBidKey(),
+        true,
+      );
+    }
+  }
+
+  private async finish(
+    context: BiddingContext,
+    extension: LotExtension | null,
+  ): Promise<BiddingOutcome> {
+    const { tx, lot, placed } = context;
+    const appliedExtension = placed.length > 0 ? extension : null;
+
+    const lotState =
+      placed.length > 0
+        ? await tx.lot.update({
+            where: { id: lot.id },
+            data: {
+              currentPrice: context.leader?.amount ?? lot.currentPrice,
+              bidCount: { increment: placed.length },
+              ...(appliedExtension
+                ? {
+                    endsAt: appliedExtension.endsAt,
+                    extensionCount: appliedExtension.extensionCount,
+                  }
+                : {}),
+            },
+            select: LOT_STATE_SELECT,
+          })
+        : await tx.lot.findUniqueOrThrow({
+            where: { id: lot.id },
+            select: LOT_STATE_SELECT,
+          });
+
+    if (context.stopped.size > 0) {
+      await tx.autoBid.updateMany({
+        where: { lotId: lot.id, userId: { in: [...context.stopped.keys()] } },
+        data: { isActive: false },
+      });
+    }
+
+    const events = await this.recordEvents(context, appliedExtension);
+    const notifications = await this.notifications.createMany(
+      tx,
+      await this.buildOutbidNotifications(context),
+    );
+
+    return {
+      lot: lotState,
+      extendedEndsAt: appliedExtension?.endsAt ?? null,
+      events,
+      notifications,
+    };
+  }
+
+  private async recordEvents(
+    context: BiddingContext,
+    extension: LotExtension | null,
+  ): Promise<LotEvent[]> {
+    const { tx, lot, placed } = context;
+    const events: LotEvent[] = [];
+
+    for (const [index, { bid, previousLeaderId }] of placed.entries()) {
+      events.push(
+        await tx.lotEvent.create({
+          data: {
+            lotId: lot.id,
+            type: LotEventType.BID_PLACED,
+            payload: {
+              bidId: bid.id,
+              bidderId: bid.bidder.id,
+              bidderUsername: bid.bidder.username,
+              amount: bid.amount,
+              isAuto: bid.isAuto,
+              outbidUserId: previousLeaderId,
+              currentPrice: bid.amount,
+              bidCount: lot.bidCount + index + 1,
+            },
+          },
+        }),
+      );
+    }
+
+    if (extension) {
+      events.push(
+        await tx.lotEvent.create({
+          data: {
+            lotId: lot.id,
+            type: LotEventType.LOT_EXTENDED,
+            payload: {
+              endsAt: extension.endsAt.toISOString(),
+              extensionCount: extension.extensionCount,
+              maxExtensions: ANTI_SNIPING_MAX_EXTENSIONS,
+              extendedByMs: ANTI_SNIPING_EXTENSION_MS,
+            },
+          },
+        }),
+      );
+    }
+
+    return events;
+  }
+
+  private async buildOutbidNotifications(
+    context: BiddingContext,
+  ): Promise<CreateNotificationInput[]> {
+    const { tx, lot, leader, placed, displaced, stopped } = context;
+    const leaderId = leader?.bidderId ?? null;
+
+    const recipients = [...new Set([...displaced, ...stopped.keys()])].filter(
+      (userId) => userId !== leaderId,
+    );
+
+    if (recipients.length === 0) {
+      return [];
+    }
+
+    const lastBid = placed.at(-1)?.bid;
+    const byUsername =
+      lastBid?.bidder.username ??
+      (leaderId
+        ? ((
+            await tx.user.findUnique({
+              where: { id: leaderId },
+              select: { username: true },
+            })
+          )?.username ?? null)
+        : null);
+
+    return recipients.map((userId) => {
+      const reason = stopped.get(userId);
+      return {
+        userId,
+        type: NotificationType.OUTBID,
+        lotId: lot.id,
+        payload: {
+          lotId: lot.id,
+          lotTitle: lot.title,
+          amount: leader?.amount ?? null,
+          byUsername,
+          ...(reason ? { autoBidExhausted: true, reason } : {}),
+        },
+      };
+    });
+  }
+
+  private async afterCommit(
+    lotId: number,
+    outcome: BiddingOutcome,
+  ): Promise<void> {
+    this.realtime.publishLotEvents(outcome.events);
+    await this.notifications.deliver(outcome.notifications);
+
+    if (outcome.extendedEndsAt) {
+      await this.auctionScheduler.scheduleClose(lotId, outcome.extendedEndsAt);
+    }
+  }
+
+  private getAutoBidLimit(
+    context: BiddingContext,
+    autoBid: ActiveAutoBid,
+  ): number {
+    const wallet = context.wallets.get(autoBid.userId);
+    if (!wallet) {
+      return 0;
+    }
+
+    const ownFrozen =
+      context.leader?.bidderId === autoBid.userId ? context.leader.amount : 0;
+
+    return Math.min(
+      autoBid.maxAmount,
+      wallet.balance - wallet.frozen + ownFrozen,
+    );
+  }
+
+  private getNextAmount(context: BiddingContext): number {
+    const { lot, leader } = context;
+    return leader ? leader.amount + (lot.minStep ?? 1) : (lot.startPrice ?? 1);
+  }
+
   private getMinAmount(lot: LockedLot): number {
     const startPrice = lot.startPrice ?? 1;
 
@@ -331,8 +586,28 @@ export class BidsService {
     return lot.currentPrice + (lot.minStep ?? 1);
   }
 
-  private getOwnFrozenAmount(leader: BidLeader | null, userId: string): number {
-    return leader?.bidderId === userId ? leader.amount : 0;
+  private autoBidKey(): string {
+    return `${AUTO_BID_KEY_PREFIX}${randomUUID()}`;
+  }
+
+  private async lockLot(
+    tx: Prisma.TransactionClient,
+    lotId: number,
+  ): Promise<LockedLot> {
+    const [lot] = await tx.$queryRaw<LockedLot[]>`
+      SELECT "id", "sellerId", "title", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt", "extensionCount"
+      FROM "Lot"
+      WHERE "id" = ${lotId}
+      FOR UPDATE
+    `;
+
+    if (!lot) {
+      throw new NotFoundException(
+        apiError(ErrorCode.LOT_NOT_FOUND, 'Lot not found'),
+      );
+    }
+
+    return lot;
   }
 
   private validateIdempotencyKey(key: string | undefined): string {
@@ -363,6 +638,7 @@ export class BidsService {
 
     return trimmed;
   }
+
   private getExtension(lot: LockedLot): LotExtension | null {
     if (!lot.endsAt) {
       return null;
@@ -370,9 +646,10 @@ export class BidsService {
 
     const timeLeftMs = lot.endsAt.getTime() - Date.now();
 
-    if(timeLeftMs >= ANTI_SNIPING_WINDOW_MS ||
+    if (
+      timeLeftMs >= ANTI_SNIPING_WINDOW_MS ||
       lot.extensionCount >= ANTI_SNIPING_MAX_EXTENSIONS
-      ) {
+    ) {
       return null;
     }
 
