@@ -1,0 +1,16 @@
+import * as Prisma from './internal/prismaNamespaceBrowser.js';
+export { Prisma };
+export * as $Enums from './enums.js';
+export * from './enums.js';
+export type User = Prisma.UserModel;
+export type RefreshToken = Prisma.RefreshTokenModel;
+export type Wallet = Prisma.WalletModel;
+export type WalletTransaction = Prisma.WalletTransactionModel;
+export type Category = Prisma.CategoryModel;
+export type Lot = Prisma.LotModel;
+export type LotImage = Prisma.LotImageModel;
+export type Bid = Prisma.BidModel;
+export type AutoBid = Prisma.AutoBidModel;
+export type LotEvent = Prisma.LotEventModel;
+export type Notification = Prisma.NotificationModel;
+export type AuditLog = Prisma.AuditLogModel;
