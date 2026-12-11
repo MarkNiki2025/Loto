@@ -14,3 +14,8 @@ export interface RedisConfig {
   port: number;
   password?: string;
 }
+
+export interface SwaggerConfig {
+  enabled: boolean;
+  path: string;
+}

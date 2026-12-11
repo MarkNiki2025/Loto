@@ -48,6 +48,7 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       CORS_ORIGIN: ${FRONTEND_URL:-http://localhost:3000}
       UPLOADS_DIR: /app/uploads
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
     ports:
       - "4000:4000"
     volumes:

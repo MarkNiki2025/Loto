@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { createValidationPipe } from './common/pipes/validation.pipe.js';
+import { setupSwagger } from './config/swagger.config.js';
 import { RedisIoAdapter } from './infra/redis-io.adapter.js';
 
 async function bootstrap() {
@@ -22,6 +23,8 @@ async function bootstrap() {
   const redisIoAdapter = new RedisIoAdapter(app);
   await redisIoAdapter.connectToRedis();
   app.useWebSocketAdapter(redisIoAdapter);
+
+  setupSwagger(app);
 
   await app.listen(process.env.PORT ?? 4000);
 }

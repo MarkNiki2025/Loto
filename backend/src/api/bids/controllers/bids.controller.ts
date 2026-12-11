@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiHeader } from '@nestjs/swagger';
 import {
   CurrentUser,
   type AuthUser,
@@ -26,6 +27,11 @@ export class BidsController {
   constructor(private readonly bidsService: BidsService) {}
 
   @Roles(UserRole.BIDDER)
+  @ApiHeader({
+    name: IDEMPOTENCY_KEY_HEADER,
+    required: true,
+    description: 'Unique key per bid attempt, reused on retries',
+  })
   @Post()
   async placeBid(
     @CurrentUser() user: AuthUser,
