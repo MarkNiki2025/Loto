@@ -9,10 +9,14 @@ import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
 import { LotStatus, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
 import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
 import type { DbClient } from '../lots/types/type.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
+  ANTI_SNIPING_EXTENSION_MS,
+  ANTI_SNIPING_MAX_EXTENSIONS,
+  ANTI_SNIPING_WINDOW_MS,
   BID_TRANSACTION_MAX_WAIT_MS,
   BID_TRANSACTION_TIMEOUT_MS,
   IDEMPOTENCY_KEY_MAX_LENGTH,
@@ -20,7 +24,7 @@ import {
 } from './constants/bid.constants.js';
 import type { BidsPageDto } from './dto/bid-response.dto.js';
 import type { BidsQueryDto } from './dto/bids-query.dto.js';
-import type { BidLeader, LockedLot, PlaceBidResult } from './types/type.js';
+import type { BidLeader, LockedLot, LotExtension, PlaceBidResult } from './types/type.js';
 
 const BID_SELECT = {
   id: true,
@@ -35,6 +39,7 @@ const LOT_STATE_SELECT = {
   currentPrice: true,
   bidCount: true,
   endsAt: true,
+  extensionCount: true,
 } satisfies Prisma.LotSelect;
 
 @Injectable()
@@ -42,6 +47,7 @@ export class BidsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly walletService: WalletService,
+    private readonly auctionScheduler: AuctionSchedulerService,
   ) {}
 
   async placeBid(
@@ -57,8 +63,10 @@ export class BidsService {
       return replay;
     }
 
+    let result: PlaceBidResult;
+
     try {
-      return await this.prisma.$transaction(
+      result = await this.prisma.$transaction(
         (tx) => this.placeBidInTransaction(tx, userId, lotId, amount, key),
         {
           maxWait: BID_TRANSACTION_MAX_WAIT_MS,
@@ -82,6 +90,12 @@ export class BidsService {
       }
       throw error;
     }
+
+    if (result.extendedEndsAt) {
+      await this.auctionScheduler.scheduleClose(lotId, result.extendedEndsAt);
+    }
+
+    return result;
   }
 
   async getBids(lotId: number, query: BidsQueryDto): Promise<BidsPageDto> {
@@ -129,6 +143,7 @@ export class BidsService {
     }
 
     this.assertBiddable(lot, userId, amount);
+    const extension = this.getExtension(lot);
 
     const leader = await tx.bid.findFirst({
       where: { lotId },
@@ -177,7 +192,11 @@ export class BidsService {
 
     const updatedLot = await tx.lot.update({
       where: { id: lotId },
-      data: { currentPrice: amount, bidCount: { increment: 1 } },
+      data: {
+        currentPrice: amount,
+        bidCount: { increment: 1 },
+        ...(extension ? { endsAt: extension.endsAt, extensionCount: extension.extensionCount } : {}),
+      },
       select: LOT_STATE_SELECT,
     });
 
@@ -197,7 +216,27 @@ export class BidsService {
       },
     });
 
-    return { bid, lot: updatedLot, outbidUserId };
+    if (extension) {
+      await tx.lotEvent.create({
+        data: {
+          lotId,
+          type: LotEventType.LOT_EXTENDED,
+          payload: {
+            endsAt: extension.endsAt.toISOString(),
+            extensionCount: extension.extensionCount,
+            maxExtensions: ANTI_SNIPING_MAX_EXTENSIONS,
+            extendedByMs: ANTI_SNIPING_EXTENSION_MS,
+          },
+        },
+      });
+    }
+
+    return {
+      bid,
+      lot: updatedLot,
+      outbidUserId,
+      extendedEndsAt: extension?.endsAt ?? null,
+    };
   }
 
   private async lockLot(
@@ -205,7 +244,7 @@ export class BidsService {
     lotId: number,
   ): Promise<LockedLot> {
     const [lot] = await tx.$queryRaw<LockedLot[]>`
-      SELECT "id", "sellerId", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt"
+      SELECT "id", "sellerId", "status", "startPrice", "minStep", "currentPrice", "bidCount", "endsAt", "extensionCount"
       FROM "Lot"
       WHERE "id" = ${lotId}
       FOR UPDATE
@@ -292,6 +331,24 @@ export class BidsService {
 
     return trimmed;
   }
+  private getExtension(lot: LockedLot): LotExtension | null {
+    if (!lot.endsAt) {
+      return null;
+    }
+
+    const timeLeftMs = lot.endsAt.getTime() - Date.now();
+
+    if(timeLeftMs >= ANTI_SNIPING_WINDOW_MS ||
+      lot.extensionCount >= ANTI_SNIPING_MAX_EXTENSIONS
+      ) {
+      return null;
+    }
+
+    return {
+      endsAt: new Date(lot.endsAt.getTime() + ANTI_SNIPING_EXTENSION_MS),
+      extensionCount: lot.extensionCount + 1,
+    };
+  }
 
   private async findReplay(
     db: DbClient,
@@ -323,6 +380,6 @@ export class BidsService {
       select: LOT_STATE_SELECT,
     });
 
-    return { bid, lot, outbidUserId: null };
+    return { bid, lot, outbidUserId: null, extendedEndsAt: null };
   }
 }

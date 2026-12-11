@@ -11,6 +11,7 @@ export interface LockedLot {
   currentPrice: number | null;
   bidCount: number;
   endsAt: Date | null;
+  extensionCount: number;
 }
 
 export interface BidLeader {
@@ -22,7 +23,13 @@ export interface PlaceBidResult {
   bid: BidDto;
   lot: BidLotStateDto;
   outbidUserId: string | null;
+  extendedEndsAt: Date | null;
 }
 
 export type LotEventTypeValue =
   (typeof LotEventType)[keyof typeof LotEventType];
+
+export interface LotExtension {
+  endsAt: Date;
+  extensionCount: number;
+}

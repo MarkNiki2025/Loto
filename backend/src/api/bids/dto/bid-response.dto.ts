@@ -16,6 +16,7 @@ export class BidLotStateDto {
   currentPrice: number | null;
   bidCount: number;
   endsAt: Date | null;
+  extensionCount: number;
 }
 
 export class PlaceBidResponseDto {

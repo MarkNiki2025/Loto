@@ -5,6 +5,7 @@ export const BIDS_DEFAULT_LIMIT = 20;
 export const BIDS_MAX_LIMIT = 100;
 export const BID_TRANSACTION_TIMEOUT_MS = 10_000;
 export const BID_TRANSACTION_MAX_WAIT_MS = 5_000;
+
 const MINUTE_MS = 60_000;
 export const ANTI_SNIPING_WINDOW_MS = 2 * MINUTE_MS;
 export const ANTI_SNIPING_EXTENSION_MS = 2 * MINUTE_MS;

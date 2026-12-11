@@ -2,7 +2,6 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import type { Queue } from 'bullmq';
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuctionSchedulerService } from '../src/api/auction-scheduler/auction-scheduler.service.js';
 import { AuctionJobOutcome } from '../src/api/auction-scheduler/constants/auction-queue.constants.js';
@@ -17,7 +16,6 @@ import { PrismaService } from '../src/infra/prisma/prisma.service.js';
 const STARTING_BALANCE = 100_000;
 const START_PRICE = 1_000;
 const MIN_STEP = 100;
-const ENDS_IN_MS = 1_500;
 const HOUR_MS = 60 * 60 * 1000;
 
 let container: StartedPostgreSqlContainer;
@@ -61,13 +59,6 @@ const createLot = async (sellerId: string, status: LotStatus, startsAt: Date, en
 const getWallet = (userId: string) =>
   prisma.wallet.findUniqueOrThrow({ where: { userId }, select: { balance: true, frozen: true } });
 
-const waitUntil = async (moment: Date) => {
-  const delay = moment.getTime() - Date.now() + 50;
-  if (delay > 0) {
-    await sleep(delay);
-  }
-};
-
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start();
   process.env.DATABASE_URL = container.getConnectionUri();
@@ -77,10 +68,9 @@ beforeAll(async () => {
   prisma = new PrismaService();
   await prisma.$connect();
   wallets = new WalletService(prisma);
-  bids = new BidsService(prisma, wallets);
-
-  const queueStub = {} as Queue<AuctionJobData, void, AuctionJobName>;
+  const queueStub = { add: async () => undefined } as unknown as Queue<AuctionJobData, void, AuctionJobName>;
   scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma), wallets);
+  bids = new BidsService(prisma, wallets, scheduler);
 });
 
 afterAll(async () => {
@@ -111,15 +101,14 @@ describe('automatic lot close', () => {
   it('sells the lot to the highest bidder and settles funds exactly once', async () => {
     const sellerId = await createUser(UserRole.SELLER);
     const [loser, winner] = await Promise.all([createUser(), createUser()]);
-    const endsAt = new Date(Date.now() + ENDS_IN_MS);
-    const lotId = await createLot(sellerId, LotStatus.LIVE, new Date(Date.now() - HOUR_MS), endsAt);
+    const lotId = await createLot(sellerId, LotStatus.LIVE, new Date(Date.now() - HOUR_MS), new Date(Date.now() + HOUR_MS));
 
     await bids.placeBid(loser, lotId, START_PRICE, randomUUID());
     await bids.placeBid(winner, lotId, START_PRICE + MIN_STEP, randomUUID());
 
     expect(await scheduler.closeLot(lotId)).toBe(AuctionJobOutcome.SKIPPED);
 
-    await waitUntil(endsAt);
+    await prisma.lot.update({ where: { id: lotId }, data: { endsAt: new Date(Date.now() - 1_000) } });
 
     const outcomes = await Promise.all([scheduler.closeLot(lotId), scheduler.closeLot(lotId)]);
     expect(outcomes.filter((outcome) => outcome === AuctionJobOutcome.SOLD)).toHaveLength(1);
