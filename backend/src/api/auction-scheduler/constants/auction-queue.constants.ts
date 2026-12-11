@@ -4,6 +4,7 @@ export const AuctionJob = {
   START_LOT: 'start-lot',
   CLOSE_LOT: 'close-lot',
   RECOVER_LOTS: 'recover-lots',
+  NOTIFY_ENDING: 'notify-ending',
 } as const;
 
 export const AuctionJobOutcome = {

@@ -1,0 +1,3 @@
+export const LOT_ENDING_NOTICE_MS = 5 * 60 * 1000;
+export const NOTIFICATIONS_DEFAULT_LIMIT = 20;
+export const NOTIFICATIONS_MAX_LIMIT = 50;

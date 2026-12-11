@@ -1,13 +1,17 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
-import { LotStatus, type Prisma } from '../../generated/prisma/client.js';
+import { LotStatus, NotificationType, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LotActor } from '../lots/constants/lot-transitions.js';
 import type { LotResponseDto } from '../lots/dto/lot-response.dto.js';
 import { LotsService } from '../lots/lots.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
-import type { AuditActionType } from './types/type.js';
 import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
+import { LotEventType } from '../../common/constants/lot-events.js';
+import type { AuditActionType, LotChangeResult } from './types/type.js';
+
 export const AuditAction = {
   LOT_APPROVED: 'LOT_APPROVED',
   LOT_REJECTED: 'LOT_REJECTED',
@@ -21,6 +25,8 @@ export class AdminService {
     private readonly lotsService: LotsService,
     private readonly walletService: WalletService,
     private readonly auctionScheduler: AuctionSchedulerService,
+    private readonly realtime: RealtimeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   getModerationQueue(): Promise<LotResponseDto[]> {
@@ -37,51 +43,85 @@ export class AdminService {
   };
 
   async approveLot(adminId: string, lotId: number): Promise<LotResponseDto> {
-    const approved = await this.prisma.$transaction(async (tx) => {
-      const lot = await this.lotsService.getLot(lotId, tx);
-      const now = Date.now();
+    const { updated, events } = await this.prisma.$transaction(
+      async (tx): Promise<LotChangeResult> => {
+        const lot = await this.lotsService.getLot(lotId, tx);
+        const now = Date.now();
 
-      if (!lot.endsAt || lot.endsAt.getTime() <= now) {
-        throw new ConflictException(
-          apiError(
-            ErrorCode.LOT_SCHEDULE_EXPIRED,
-            'Lot end time has already passed',
-          ),
+        if (!lot.endsAt || lot.endsAt.getTime() <= now) {
+          throw new ConflictException(
+            apiError(
+              ErrorCode.LOT_SCHEDULE_EXPIRED,
+              'Lot end time has already passed',
+            ),
+          );
+        }
+
+        const target =
+          lot.startsAt && lot.startsAt.getTime() > now
+            ? LotStatus.SCHEDULED
+            : LotStatus.LIVE;
+        const updated = await this.lotsService.transition(
+          lotId,
+          lot.status,
+          target,
+          {
+            actor: LotActor.ADMIN,
+            data: { currentPrice: lot.startPrice },
+            tx,
+          },
         );
-      }
 
-      const target =
-        lot.startsAt && lot.startsAt.getTime() > now
-          ? LotStatus.SCHEDULED
-          : LotStatus.LIVE;
-      const updated = await this.lotsService.transition(
-        lotId,
-        lot.status,
-        target,
-        {
-          actor: LotActor.ADMIN,
-          data: { currentPrice: lot.startPrice },
-          tx,
-        },
-      );
+        await this.writeAudit(tx, adminId, AuditAction.LOT_APPROVED, lotId, {
+          from: lot.status,
+          to: target,
+        });
+        const events =
+          target === LotStatus.LIVE
+            ? [
+                await tx.lotEvent.create({
+                  data: {
+                    lotId,
+                    type: LotEventType.LOT_STARTED,
+                    payload: {
+                      status: LotStatus.LIVE,
+                      endsAt: lot.endsAt.toISOString(),
+                    },
+                  },
+                }),
+              ]
+            : [];
 
-      await this.writeAudit(tx, adminId, AuditAction.LOT_APPROVED, lotId, {
-        from: lot.status,
-        to: target,
-      });
+        const notifications = await this.notifications.createMany(tx, [
+          {
+            userId: lot.seller.id,
+            type: NotificationType.LOT_APPROVED,
+            lotId,
+            payload: {
+              lotId,
+              lotTitle: lot.title,
+              status: target,
+              startsAt: lot.startsAt?.toISOString() ?? null,
+              endsAt: lot.endsAt.toISOString(),
+            },
+          },
+        ]);
 
-      return updated;
-    });
-    await this.scheduleLot(approved);
-    return approved;
+        return { updated, events, notifications };
+      },
+    );
+    this.realtime.publishLotEvents(events);
+    await this.notifications.deliver(notifications);
+    await this.scheduleLot(updated);
+    return updated;
   }
 
-  rejectLot(
+  async rejectLot(
     adminId: string,
     lotId: number,
     reason: string,
   ): Promise<LotResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+    const { updated, notifications } = await this.prisma.$transaction(async (tx): Promise<LotChangeResult> => {
       const lot = await this.lotsService.getLot(lotId, tx);
 
       const updated = await this.lotsService.transition(
@@ -101,40 +141,69 @@ export class AdminService {
         reason,
       });
 
-      return updated;
+      const notifications = await this.notifications.createMany(tx, [
+        {
+          userId: lot.seller.id,
+          type: NotificationType.LOT_REJECTED,
+          lotId,
+          payload: { lotId, lotTitle: lot.title, reason },
+        },
+      ]);
+
+      return { updated, events: [], notifications };
     });
+
+    await this.notifications.deliver(notifications);
+    return updated;
   }
 
-  cancelLot(
+  async cancelLot(
     adminId: string,
     lotId: number,
     reason: string,
   ): Promise<LotResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
-      const lot = await this.lotsService.getLot(lotId, tx);
+    const { updated, events } = await this.prisma.$transaction(
+      async (tx): Promise<LotChangeResult> => {
+        const lot = await this.lotsService.getLot(lotId, tx);
 
-      const updated = await this.lotsService.transition(
-        lotId,
-        lot.status,
-        LotStatus.CANCELLED,
-        {
-          actor: LotActor.ADMIN,
-          tx,
-        },
-      );
+        const updated = await this.lotsService.transition(
+          lotId,
+          lot.status,
+          LotStatus.CANCELLED,
+          {
+            actor: LotActor.ADMIN,
+            tx,
+          },
+        );
 
-      if (lot.status === LotStatus.LIVE) {
-        await this.releaseLeaderFunds(tx, lotId);
-      }
+        if (lot.status === LotStatus.LIVE) {
+          await this.releaseLeaderFunds(tx, lotId);
+        }
 
-      await this.writeAudit(tx, adminId, AuditAction.LOT_CANCELLED, lotId, {
-        from: lot.status,
-        to: LotStatus.CANCELLED,
-        reason,
-      });
+        await this.writeAudit(tx, adminId, AuditAction.LOT_CANCELLED, lotId, {
+          from: lot.status,
+          to: LotStatus.CANCELLED,
+          reason,
+        });
 
-      return updated;
-    });
+        const event = await tx.lotEvent.create({
+          data: {
+            lotId,
+            type: LotEventType.LOT_CANCELLED,
+            payload: {
+              status: LotStatus.CANCELLED,
+              cancelledBy: LotActor.ADMIN,
+              reason,
+            },
+          },
+        });
+
+        return { updated, events: [event], notifications: [] };
+      },
+    );
+
+    this.realtime.publishLotEvents(events);
+    return updated;
   }
 
   private async releaseLeaderFunds(

@@ -7,6 +7,7 @@ import {
   CATCH_UP_LIMIT,
   lotRoom,
   RealtimeEvent,
+  userRoom,
 } from './constants/realtime.constants.js';
 import type { CatchUp, LotEventMessage } from './types/types.js';
 
@@ -37,6 +38,21 @@ export class RealtimeService {
           error instanceof Error ? error.stack : String(error),
         );
       }
+    }
+  }
+
+  emitToUser(userId: string, event: string, data: unknown): void {
+    if (!this.server) {
+      return;
+    }
+
+    try {
+      this.server.to(userRoom(userId)).emit(event, data);
+    } catch (error) {
+      this.logger.error(
+        `Failed to emit ${event} to user=${userId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
     }
   }
 

@@ -5,6 +5,7 @@ import { AuthModule } from './api/auth/auth.module.js';
 import { BidsModule } from './api/bids/bids.module.js';
 import { CategoriesModule } from './api/categories/categories.module.js';
 import { LotsModule } from './api/lots/lots.module.js';
+import { NotificationsModule } from './api/notifications/notifications.module.js';
 import { RealtimeModule } from './api/realtime/realtime.module.js';
 import { UsersModule } from './api/users/users.module.js';
 import { WalletModule } from './api/wallet/wallet.module.js';
@@ -31,6 +32,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     QueueModule,
     CategoriesModule,
     RealtimeModule,
+    NotificationsModule,
   ],
   providers: [AppService],
 })

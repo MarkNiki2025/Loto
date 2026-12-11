@@ -8,6 +8,7 @@ import { AuctionSchedulerService } from '../src/api/auction-scheduler/auction-sc
 import type { AuctionJobData, AuctionJobName } from '../src/api/auction-scheduler/types/types.js';
 import { BidsService } from '../src/api/bids/bids.service.js';
 import { LotsService } from '../src/api/lots/lots.service.js';
+import { NotificationsService } from '../src/api/notifications/notifications.service.js';
 import { CATCH_UP_LIMIT, lotRoom, RealtimeEvent } from '../src/api/realtime/constants/realtime.constants.js';
 import { RealtimeService } from '../src/api/realtime/realtime.service.js';
 import type { LotEventMessage } from '../src/api/realtime/types/types.js';
@@ -42,6 +43,8 @@ const fakeServer = {
     },
   }),
 } as unknown as Server;
+
+const lotEvents = () => emitted.filter(({ event }) => event === RealtimeEvent.LOT_EVENT);
 
 const createUser = async (role: UserRole = UserRole.BIDDER): Promise<string> => {
   const suffix = randomUUID().slice(0, 8);
@@ -89,8 +92,9 @@ beforeAll(async () => {
 
   realtime = new RealtimeService(prisma);
   realtime.attach(fakeServer);
-  scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma), wallets, realtime);
-  bids = new BidsService(prisma, wallets, scheduler, realtime);
+  const notifications = new NotificationsService(prisma, realtime);
+  scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma, realtime), wallets, realtime, notifications);
+  bids = new BidsService(prisma, wallets, scheduler, realtime, notifications);
 });
 
 beforeEach(() => {
@@ -166,7 +170,7 @@ describe('realtime', () => {
     const secondBidder = await createUser();
 
     await bids.placeBid(firstBidder, lotId, START_PRICE, randomUUID());
-    const seenEventId = emitted[0].message.eventId;
+    const seenEventId = lotEvents()[0].message.eventId;
     await bids.placeBid(secondBidder, lotId, START_PRICE + MIN_STEP, randomUUID());
     await bids.placeBid(firstBidder, lotId, START_PRICE + 2 * MIN_STEP, randomUUID());
 
@@ -177,7 +181,7 @@ describe('realtime', () => {
       { amount: START_PRICE + MIN_STEP },
       { amount: START_PRICE + 2 * MIN_STEP },
     ]);
-    expect(catchUp.latestEventId).toBe(emitted.at(-1)?.message.eventId);
+    expect(catchUp.latestEventId).toBe(lotEvents().at(-1)?.message.eventId);
   });
 
   it('returns the latest event id without events on the first join', async () => {

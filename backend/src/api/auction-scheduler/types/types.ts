@@ -1,4 +1,4 @@
-import type { LotEvent, LotStatus } from '../../../generated/prisma/client.js';
+import type { LotEvent, LotStatus, Notification } from '../../../generated/prisma/client.js';
 import type { AuctionJob, AuctionJobOutcome } from '../constants/auction-queue.constants.js';
 
 export type AuctionJobName = (typeof AuctionJob)[keyof typeof AuctionJob];
@@ -20,6 +20,7 @@ export interface RecoveryResult {
 export interface SchedulableLot {
   id: number;
   sellerId: string;
+  title: string;
   status: LotStatus;
   startPrice: number | null;
   currentPrice: number | null;
@@ -30,4 +31,5 @@ export interface SchedulableLot {
 export interface LotTransitionResult {
   outcome: AuctionJobOutcomeType;
   events: LotEvent[];
+  notifications: Notification[];
 }
