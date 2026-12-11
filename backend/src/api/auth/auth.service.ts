@@ -13,7 +13,7 @@ import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { AuthUserDto } from './dto/auth-response.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
-
+import type { AuthResult } from './types/type.js';
 const scryptAsync = promisify(scrypt) as unknown as (password: string, salt: Buffer, keyLength: number) => Promise<Buffer>;
 
 const PASSWORD_KEY_LENGTH = 64;
@@ -22,13 +22,6 @@ const REFRESH_TOKEN_BYTES = 64;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const AUTH_USER_SELECT = { id: true, email: true, username: true, role: true } as const;
-
-export interface AuthResult {
-  accessToken: string;
-  refreshToken: string;
-  refreshExpiresAt: Date;
-  user: AuthUserDto;
-}
 
 @Injectable()
 export class AuthService {
