@@ -7,11 +7,12 @@ import {
 } from '@nestjs/common';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
-import { LotStatus, Prisma } from '../../generated/prisma/client.js';
+import { type LotEvent, LotStatus, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { AuctionSchedulerService } from '../auction-scheduler/auction-scheduler.service.js';
 import { PUBLIC_LOT_STATUSES } from '../lots/constants/lot-transitions.js';
 import type { DbClient } from '../lots/types/type.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
   ANTI_SNIPING_EXTENSION_MS,
@@ -48,6 +49,7 @@ export class BidsService {
     private readonly prisma: PrismaService,
     private readonly walletService: WalletService,
     private readonly auctionScheduler: AuctionSchedulerService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async placeBid(
@@ -90,6 +92,8 @@ export class BidsService {
       }
       throw error;
     }
+
+    this.realtime.publishLotEvents(result.events);
 
     if (result.extendedEndsAt) {
       await this.auctionScheduler.scheduleClose(lotId, result.extendedEndsAt);
@@ -200,7 +204,9 @@ export class BidsService {
       select: LOT_STATE_SELECT,
     });
 
-    await tx.lotEvent.create({
+    const events: LotEvent[] = [];
+
+    const bidEvent = await tx.lotEvent.create({
       data: {
         lotId,
         type: LotEventType.BID_PLACED,
@@ -215,9 +221,10 @@ export class BidsService {
         },
       },
     });
+    events.push(bidEvent);
 
     if (extension) {
-      await tx.lotEvent.create({
+      const extendedEvent = await tx.lotEvent.create({
         data: {
           lotId,
           type: LotEventType.LOT_EXTENDED,
@@ -229,6 +236,7 @@ export class BidsService {
           },
         },
       });
+      events.push(extendedEvent);
     }
 
     return {
@@ -236,6 +244,7 @@ export class BidsService {
       lot: updatedLot,
       outbidUserId,
       extendedEndsAt: extension?.endsAt ?? null,
+      events,
     };
   }
 
@@ -380,6 +389,6 @@ export class BidsService {
       select: LOT_STATE_SELECT,
     });
 
-    return { bid, lot, outbidUserId: null, extendedEndsAt: null };
+    return { bid, lot, outbidUserId: null, extendedEndsAt: null, events: [] };
   }
 }

@@ -3,10 +3,11 @@ import { Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestj
 import type { Queue } from 'bullmq';
 import { apiError, ErrorCode } from '../../common/constants/error-codes.js';
 import { LotEventType } from '../../common/constants/lot-events.js';
-import { LotStatus, type Prisma } from '../../generated/prisma/client.js';
+import { type LotEvent, LotStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LotActor } from '../lots/constants/lot-transitions.js';
 import { LotsService } from '../lots/lots.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import {
   AUCTION_QUEUE,
@@ -20,9 +21,12 @@ import type {
   AuctionJobData,
   AuctionJobName,
   AuctionJobOutcomeType,
+  LotTransitionResult,
   RecoveryResult,
   SchedulableLot,
 } from './types/types.js';
+
+const SKIPPED_RESULT: LotTransitionResult = { outcome: AuctionJobOutcome.SKIPPED, events: [] };
 
 @Injectable()
 export class AuctionSchedulerService implements OnModuleInit {
@@ -33,6 +37,7 @@ export class AuctionSchedulerService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly lotsService: LotsService,
     private readonly walletService: WalletService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -51,16 +56,16 @@ export class AuctionSchedulerService implements OnModuleInit {
     return this.schedule(AuctionJob.CLOSE_LOT, lotId, endsAt);
   }
 
-  startLot(lotId: number): Promise<AuctionJobOutcomeType> {
-    return this.prisma.$transaction(async (tx) => {
+  async startLot(lotId: number): Promise<AuctionJobOutcomeType> {
+    const result = await this.prisma.$transaction(async (tx): Promise<LotTransitionResult> => {
       const lot = await this.lockLot(tx, lotId);
 
       if (!lot || lot.status !== LotStatus.SCHEDULED) {
-        return AuctionJobOutcome.SKIPPED;
+        return SKIPPED_RESULT;
       }
 
       if (lot.startsAt && lot.startsAt.getTime() > Date.now()) {
-        return AuctionJobOutcome.SKIPPED;
+        return SKIPPED_RESULT;
       }
 
       await this.lotsService.transition(lotId, LotStatus.SCHEDULED, LotStatus.LIVE, {
@@ -69,7 +74,7 @@ export class AuctionSchedulerService implements OnModuleInit {
         tx,
       });
 
-      await tx.lotEvent.create({
+      const event = await tx.lotEvent.create({
         data: {
           lotId,
           type: LotEventType.LOT_STARTED,
@@ -77,21 +82,23 @@ export class AuctionSchedulerService implements OnModuleInit {
         },
       });
 
-      return AuctionJobOutcome.STARTED;
+      return { outcome: AuctionJobOutcome.STARTED, events: [event] };
     });
+
+    return this.publish(result);
   }
 
-  closeLot(lotId: number): Promise<AuctionJobOutcomeType> {
-    return this.prisma.$transaction(
-      async (tx) => {
+  async closeLot(lotId: number): Promise<AuctionJobOutcomeType> {
+    const result = await this.prisma.$transaction(
+      async (tx): Promise<LotTransitionResult> => {
         const lot = await this.lockLot(tx, lotId);
 
         if (!lot || lot.status !== LotStatus.LIVE) {
-          return AuctionJobOutcome.SKIPPED;
+          return SKIPPED_RESULT;
         }
 
         if (!lot.endsAt || lot.endsAt.getTime() > Date.now()) {
-          return AuctionJobOutcome.SKIPPED;
+          return SKIPPED_RESULT;
         }
 
         const winningBid = await tx.bid.findFirst({
@@ -105,8 +112,8 @@ export class AuctionSchedulerService implements OnModuleInit {
             actor: LotActor.SYSTEM,
             tx,
           });
-          await this.recordClosed(tx, lotId, { status: LotStatus.UNSOLD });
-          return AuctionJobOutcome.UNSOLD;
+          const event = await this.recordClosed(tx, lotId, { status: LotStatus.UNSOLD });
+          return { outcome: AuctionJobOutcome.UNSOLD, events: [event] };
         }
 
         const wallets = await this.walletService.lockWallets(tx, [winningBid.bidderId, lot.sellerId]);
@@ -126,17 +133,19 @@ export class AuctionSchedulerService implements OnModuleInit {
         });
         await tx.lot.update({ where: { id: lotId }, data: { winnerId: winningBid.bidderId } });
 
-        await this.recordClosed(tx, lotId, {
+        const event = await this.recordClosed(tx, lotId, {
           status: LotStatus.SOLD,
           winnerId: winningBid.bidderId,
           winningBidId: winningBid.id,
           finalPrice: winningBid.amount,
         });
 
-        return AuctionJobOutcome.SOLD;
+        return { outcome: AuctionJobOutcome.SOLD, events: [event] };
       },
       { timeout: SETTLEMENT_TRANSACTION_TIMEOUT_MS },
     );
+
+    return this.publish(result);
   }
 
   async recoverOverdueLots(): Promise<RecoveryResult> {
@@ -180,6 +189,11 @@ export class AuctionSchedulerService implements OnModuleInit {
     return result;
   }
 
+  private publish(result: LotTransitionResult): AuctionJobOutcomeType {
+    this.realtime.publishLotEvents(result.events);
+    return result.outcome;
+  }
+
   private async safely(
     lotId: number,
     action: () => Promise<AuctionJobOutcomeType>,
@@ -218,8 +232,8 @@ export class AuctionSchedulerService implements OnModuleInit {
     tx: Prisma.TransactionClient,
     lotId: number,
     payload: Prisma.InputJsonObject,
-  ): Promise<void> {
-    await tx.lotEvent.create({
+  ): Promise<LotEvent> {
+    return tx.lotEvent.create({
       data: { lotId, type: LotEventType.LOT_CLOSED, payload },
     });
   }

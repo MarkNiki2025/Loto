@@ -11,6 +11,7 @@ import { AuctionSchedulerService } from '../src/api/auction-scheduler/auction-sc
 import type { AuctionJobData, AuctionJobName } from '../src/api/auction-scheduler/types/types.js';
 import { BidsService } from '../src/api/bids/bids.service.js';
 import { LotsService } from '../src/api/lots/lots.service.js';
+import { RealtimeService } from '../src/api/realtime/realtime.service.js';
 import { WalletService } from '../src/api/wallet/wallet.service.js';
 import { ErrorCode } from '../src/common/constants/error-codes.js';
 import {
@@ -109,8 +110,9 @@ beforeAll(async () => {
   await prisma.$connect();
   wallets = new WalletService(prisma);
   const queueStub = { add: async () => undefined } as unknown as Queue<AuctionJobData, void, AuctionJobName>;
-  const scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma), wallets);
-  bids = new BidsService(prisma, wallets, scheduler);
+  const realtime = new RealtimeService(prisma);
+  const scheduler = new AuctionSchedulerService(queueStub, prisma, new LotsService(prisma), wallets, realtime);
+  bids = new BidsService(prisma, wallets, scheduler, realtime);
 });
 
 afterAll(async () => {

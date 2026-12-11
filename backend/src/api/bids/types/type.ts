@@ -1,4 +1,4 @@
-import type { LotStatus } from '../../../generated/prisma/client.js';
+import type { LotEvent, LotStatus } from '../../../generated/prisma/client.js';
 import type { BidDto, BidLotStateDto } from '../dto/bid-response.dto.js';
 import type { LotEventType } from '../../../common/constants/lot-events.js';
 
@@ -24,6 +24,7 @@ export interface PlaceBidResult {
   lot: BidLotStateDto;
   outbidUserId: string | null;
   extendedEndsAt: Date | null;
+  events: LotEvent[];
 }
 
 export type LotEventTypeValue =
