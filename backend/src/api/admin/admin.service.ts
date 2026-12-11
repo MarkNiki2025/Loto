@@ -43,7 +43,7 @@ export class AdminService {
   };
 
   async approveLot(adminId: string, lotId: number): Promise<LotResponseDto> {
-    const { updated, events } = await this.prisma.$transaction(
+    const { updated, events, notifications } = await this.prisma.$transaction(
       async (tx): Promise<LotChangeResult> => {
         const lot = await this.lotsService.getLot(lotId, tx);
         const now = Date.now();
