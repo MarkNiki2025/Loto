@@ -1,21 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-} from '@nestjs/common';
-import {
-  CurrentUser,
-  type AuthUser,
-} from '../../../common/decorators/current-user.decorator.js';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { CurrentUser, type AuthUser } from '../../../common/decorators/current-user.decorator.js';
 import { Public } from '../../../common/decorators/public.decorator.js';
 import { Roles } from '../../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../../generated/prisma/client.js';
+import { CatalogQueryDto } from '../dto/catalog-query.dto.js';
+import { CatalogPageDto } from '../dto/catalog-response.dto.js';
 import { CreateLotDto } from '../dto/create-lot.dto.js';
 import { LotResponseDto } from '../dto/lot-response.dto.js';
 import { UpdateLotDto } from '../dto/update-lot.dto.js';
@@ -24,6 +13,12 @@ import { LotsService } from '../lots.service.js';
 @Controller('lots')
 export class LotsController {
   constructor(private readonly lotsService: LotsService) {}
+
+  @Public()
+  @Get()
+  findCatalog(@Query() query: CatalogQueryDto): Promise<CatalogPageDto> {
+    return this.lotsService.findCatalog(query);
+  }
 
   @Roles(UserRole.SELLER)
   @Get('my')

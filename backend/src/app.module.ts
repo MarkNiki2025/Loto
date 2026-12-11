@@ -3,6 +3,7 @@ import { createObserveModule } from '@nestjs/observe';
 import { AdminModule } from './api/admin/admin.module.js';
 import { AuthModule } from './api/auth/auth.module.js';
 import { BidsModule } from './api/bids/bids.module.js';
+import { CategoriesModule } from './api/categories/categories.module.js';
 import { LotsModule } from './api/lots/lots.module.js';
 import { UsersModule } from './api/users/users.module.js';
 import { WalletModule } from './api/wallet/wallet.module.js';
@@ -27,6 +28,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     WalletModule,
     BidsModule,
     QueueModule,
+    CategoriesModule,
   ],
   providers: [AppService],
 })
