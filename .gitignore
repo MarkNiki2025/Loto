@@ -1,4 +1,9 @@
 .env
 node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+c.txt
 backend/src/generated/
 backend/uploads/
