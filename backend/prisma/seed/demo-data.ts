@@ -2,7 +2,7 @@ import { LotStatus, UserRole } from '../../src/generated/prisma/client.js';
 import type { DemoLot, DemoUser } from './types.js';
 
 export const DEMO_PASSWORD = 'password123';
-export const DEMO_BALANCE = 50_000;
+export const DEMO_BALANCE = 1_000_000;
 
 const HOUR = 60;
 const DAY = 24 * HOUR;

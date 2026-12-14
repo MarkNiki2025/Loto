@@ -63,14 +63,16 @@ const seedUsers = async (): Promise<Map<string, string>> => {
       select: { id: true, balance: true, frozen: true },
     });
 
-    if (balance > 0 && wallet.balance === 0) {
+    const topUp = balance - wallet.balance;
+
+    if (topUp > 0) {
       await prisma.$transaction([
         prisma.wallet.update({ where: { id: wallet.id }, data: { balance } }),
         prisma.walletTransaction.create({
           data: {
             walletId: wallet.id,
             type: WalletTransactionType.DEPOSIT,
-            amount: balance,
+            amount: topUp,
             balanceAfter: balance,
             frozenAfter: wallet.frozen,
           },
