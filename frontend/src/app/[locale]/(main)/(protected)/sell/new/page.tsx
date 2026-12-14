@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AuthGuard } from "@/features/auth";
 import { PlaceholderScreen } from "@/screens/placeholder";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,5 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function SellNewPage() {
-  return <PlaceholderScreen titleKey="sell" />;
+  return (
+    <AuthGuard>
+      <PlaceholderScreen titleKey="sell" />
+    </AuthGuard>
+  );
 }

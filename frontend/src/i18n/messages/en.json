@@ -245,6 +245,46 @@
       "other": "Leading: {username}"
     }
   },
+  "myBids": {
+    "title": "My bids",
+    "description": "Keep track of the lots you have bid on",
+    "tabs": {
+      "label": "Bid filter",
+      "active": "Active",
+      "ended": "Ended"
+    },
+    "outcome": {
+      "leading": "You're leading",
+      "outbid": "You've been outbid",
+      "won": "You won",
+      "lost": "Not won",
+      "cancelled": "Cancelled",
+      "ended": "Ended"
+    },
+    "myHighestBid": "My highest bid",
+    "currentPrice": "Current price",
+    "bidCount": "{count, plural, one {# bid} other {# bids}}",
+    "openLot": "View lot",
+    "browseLots": "Browse lots",
+    "empty": {
+      "active": {
+        "title": "No active bids",
+        "description": "Lots you bid on will appear here while their auctions are active."
+      },
+      "ended": {
+        "title": "No ended bids yet",
+        "description": "Lots you bid on will appear here after their auctions end."
+      }
+    },
+    "error": {
+      "title": "Could not load your bids",
+      "description": "Check your connection and try again",
+      "retry": "Retry"
+    },
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "end": "You've reached the end of your bids"
+  },
   "placeholder": {
     "description": "This section is coming soon",
     "backToCatalog": "Back to catalog"
