@@ -285,6 +285,66 @@
     "loadingMore": "Завантаження…",
     "end": "Це всі ваші ставки"
   },
+  "notificationsPage": {
+    "title": "Сповіщення",
+    "description": "Оновлення щодо ваших ставок і лотів",
+    "filters": {
+      "label": "Фільтр сповіщень",
+      "all": "Усі",
+      "unread": "Непрочитані"
+    },
+    "types": {
+      "outbid": "Ставку перебито",
+      "won": "Ви виграли",
+      "lotEnding": "Аукціон завершується",
+      "lotSold": "Лот продано",
+      "lotApproved": "Лот схвалено",
+      "lotRejected": "Лот відхилено"
+    },
+    "messages": {
+      "outbid": "Вашу ставку на «{lotTitle}» перебили. Нова ціна — {amount}.",
+      "outbidWithoutAmount": "Вашу ставку на «{lotTitle}» перебили.",
+      "won": "Вітаємо! Ви виграли лот «{lotTitle}» за {amount}.",
+      "wonWithoutAmount": "Вітаємо! Ви виграли лот «{lotTitle}».",
+      "lotEnding": "Аукціон лота «{lotTitle}» скоро завершиться.",
+      "lotSold": "Лот «{lotTitle}» продано за {amount}. Переможець — {winner}.",
+      "lotSoldWithoutAmount": "Лот «{lotTitle}» продано. Переможець — {winner}.",
+      "lotApproved": "Ваш лот «{lotTitle}» схвалено.",
+      "lotRejected": "Ваш лот «{lotTitle}» відхилено. Причина: {reason}",
+      "autoBidStopped": "Автоставку для цього лота зупинено."
+    },
+    "unknownLot": "лот",
+    "unknownUser": "невідомий учасник",
+    "noReason": "Причина не вказана",
+    "unread": "Нове",
+    "read": "Прочитано",
+    "openLot": "Відкрити лот",
+    "markRead": "Позначити прочитаним",
+    "actions": {
+      "markAllRead": "Позначити всі прочитаними",
+      "markingAllRead": "Оновлення…",
+      "readError": "Не вдалося позначити сповіщення прочитаним",
+      "allReadError": "Не вдалося позначити всі сповіщення прочитаними"
+    },
+    "empty": {
+      "all": {
+        "title": "Сповіщень поки немає",
+        "description": "Тут зʼявлятимуться оновлення щодо ваших ставок і лотів."
+      },
+      "unread": {
+        "title": "Непрочитаних сповіщень немає",
+        "description": "Усі сповіщення вже переглянуті."
+      }
+    },
+    "error": {
+      "title": "Не вдалося завантажити сповіщення",
+      "description": "Перевірте зʼєднання і спробуйте ще раз",
+      "retry": "Повторити"
+    },
+    "loadMore": "Завантажити ще",
+    "loadingMore": "Завантаження…",
+    "end": "Це всі сповіщення"
+  },
   "placeholder": {
     "description": "Цей розділ зʼявиться найближчим часом",
     "backToCatalog": "До каталогу"

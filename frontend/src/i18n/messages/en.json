@@ -285,6 +285,66 @@
     "loadingMore": "Loading…",
     "end": "You've reached the end of your bids"
   },
+  "notificationsPage": {
+    "title": "Notifications",
+    "description": "Updates about your bids and lots",
+    "filters": {
+      "label": "Notification filter",
+      "all": "All",
+      "unread": "Unread"
+    },
+    "types": {
+      "outbid": "You've been outbid",
+      "won": "You won",
+      "lotEnding": "Auction ending soon",
+      "lotSold": "Lot sold",
+      "lotApproved": "Lot approved",
+      "lotRejected": "Lot rejected"
+    },
+    "messages": {
+      "outbid": "Your bid on “{lotTitle}” was outbid. The new price is {amount}.",
+      "outbidWithoutAmount": "Your bid on “{lotTitle}” was outbid.",
+      "won": "Congratulations! You won “{lotTitle}” for {amount}.",
+      "wonWithoutAmount": "Congratulations! You won “{lotTitle}”.",
+      "lotEnding": "The auction for “{lotTitle}” is ending soon.",
+      "lotSold": "“{lotTitle}” sold for {amount}. The winner is {winner}.",
+      "lotSoldWithoutAmount": "“{lotTitle}” was sold. The winner is {winner}.",
+      "lotApproved": "Your lot “{lotTitle}” was approved.",
+      "lotRejected": "Your lot “{lotTitle}” was rejected. Reason: {reason}",
+      "autoBidStopped": "Auto-bidding for this lot has stopped."
+    },
+    "unknownLot": "a lot",
+    "unknownUser": "an unknown bidder",
+    "noReason": "No reason provided",
+    "unread": "New",
+    "read": "Read",
+    "openLot": "Open lot",
+    "markRead": "Mark as read",
+    "actions": {
+      "markAllRead": "Mark all as read",
+      "markingAllRead": "Updating…",
+      "readError": "Could not mark the notification as read",
+      "allReadError": "Could not mark all notifications as read"
+    },
+    "empty": {
+      "all": {
+        "title": "No notifications yet",
+        "description": "Updates about your bids and lots will appear here."
+      },
+      "unread": {
+        "title": "No unread notifications",
+        "description": "You have reviewed all your notifications."
+      }
+    },
+    "error": {
+      "title": "Could not load notifications",
+      "description": "Check your connection and try again",
+      "retry": "Retry"
+    },
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "end": "You've reached the end of your notifications"
+  },
   "placeholder": {
     "description": "This section is coming soon",
     "backToCatalog": "Back to catalog"
