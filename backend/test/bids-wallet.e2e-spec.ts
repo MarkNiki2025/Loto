@@ -166,6 +166,52 @@ describe('concurrent bids', () => {
   });
 });
 
+describe('my bids', () => {
+  it('returns the user’s lots with lead status and stable pagination', async () => {
+    const sellerId = await createUser(UserRole.SELLER);
+    const [bidderId, rivalId] = await createBidders(2);
+    const outbidLotId = await createLiveLot(sellerId);
+    const leadingLotId = await createLiveLot(sellerId);
+    const rivalOnlyLotId = await createLiveLot(sellerId);
+
+    await bids.placeBid(bidderId, outbidLotId, START_PRICE, randomUUID());
+    await bids.placeBid(rivalId, outbidLotId, START_PRICE + MIN_STEP, randomUUID());
+    await bids.placeBid(bidderId, leadingLotId, START_PRICE, randomUUID());
+    await bids.placeBid(rivalId, rivalOnlyLotId, START_PRICE, randomUUID());
+
+    const firstPage = await bids.getMyBids(bidderId, {
+      status: 'active',
+      limit: 1,
+    });
+    expect(firstPage.items).toMatchObject([
+      { lotId: leadingLotId, myBidAmount: START_PRICE, isLeading: true },
+    ]);
+    expect(firstPage.nextCursor).toBe(leadingLotId);
+
+    const secondPage = await bids.getMyBids(bidderId, {
+      status: 'active',
+      cursor: firstPage.nextCursor ?? undefined,
+      limit: 1,
+    });
+    expect(secondPage.items).toMatchObject([
+      { lotId: outbidLotId, myBidAmount: START_PRICE, isLeading: false },
+    ]);
+    expect(secondPage.nextCursor).toBeNull();
+
+    await prisma.lot.update({
+      where: { id: leadingLotId },
+      data: { status: LotStatus.SOLD, winnerId: bidderId },
+    });
+    const ended = await bids.getMyBids(bidderId, {
+      status: 'ended',
+      limit: 10,
+    });
+    expect(ended.items).toMatchObject([
+      { lotId: leadingLotId, isWinner: true },
+    ]);
+  });
+});
+
 describe('wallet invariants', () => {
   it('keeps balances non-negative and frozen funds equal to the leading bid under competition', async () => {
     const lotId = await createLiveLot(await createUser(UserRole.SELLER));

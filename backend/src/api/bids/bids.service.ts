@@ -34,8 +34,13 @@ import {
   IDEMPOTENCY_KEY_MAX_LENGTH,
   IDEMPOTENCY_KEY_MIN_LENGTH,
 } from './constants/bid.constants.js';
-import type { BidLotStateDto, BidsPageDto } from './dto/bid-response.dto.js';
+import type {
+  BidLotStateDto,
+  BidsPageDto,
+  MyBidsPageDto,
+} from './dto/bid-response.dto.js';
 import type { BidsQueryDto } from './dto/bids-query.dto.js';
+import type { MyBidsQueryDto } from './dto/my-bids-query.dto.js';
 import type {
   ActiveAutoBid,
   AutoBidChallenger,
@@ -167,6 +172,66 @@ export class BidsService {
     return {
       items,
       nextCursor: hasMore ? (items.at(-1)?.amount ?? null) : null,
+    };
+  }
+
+  async getMyBids(
+    userId: string,
+    query: MyBidsQueryDto,
+  ): Promise<MyBidsPageDto> {
+    const statuses =
+      query.status === 'active'
+        ? [LotStatus.LIVE]
+        : [LotStatus.SOLD, LotStatus.UNSOLD, LotStatus.CANCELLED];
+    const rows = await this.prisma.lot.findMany({
+      where: {
+        status: { in: statuses },
+        bids: { some: { bidderId: userId } },
+        ...(query.cursor ? { id: { lt: query.cursor } } : {}),
+      },
+      orderBy: { id: 'desc' },
+      take: query.limit + 1,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        startPrice: true,
+        currentPrice: true,
+        bidCount: true,
+        endsAt: true,
+        winnerId: true,
+        bids: {
+          where: { bidderId: userId },
+          orderBy: [{ amount: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+          select: { amount: true, createdAt: true, isAuto: true },
+        },
+      },
+    });
+
+    const items = rows.slice(0, query.limit).map((lot) => {
+      const myBid = lot.bids[0];
+
+      return {
+        lotId: lot.id,
+        title: lot.title,
+        status: lot.status,
+        startPrice: lot.startPrice,
+        currentPrice: lot.currentPrice,
+        bidCount: lot.bidCount,
+        endsAt: lot.endsAt,
+        myBidAmount: myBid.amount,
+        myBidAt: myBid.createdAt,
+        isAutoBid: myBid.isAuto,
+        isLeading: lot.status === LotStatus.LIVE && lot.currentPrice === myBid.amount,
+        isWinner: lot.winnerId === userId,
+      };
+    });
+    const hasMore = rows.length > query.limit;
+
+    return {
+      items,
+      nextCursor: hasMore ? (items.at(-1)?.lotId ?? null) : null,
     };
   }
 
