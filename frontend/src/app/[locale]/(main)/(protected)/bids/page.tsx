@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AuthGuard } from "@/features/auth";
 import { MyBidsScreen } from "@/screens/my-bids";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,5 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function MyBidsPage() {
-  return <MyBidsScreen />;
+  return (
+    <AuthGuard>
+      <MyBidsScreen />
+    </AuthGuard>
+  );
 }
