@@ -93,7 +93,9 @@ beforeAll(async () => {
   const queueStub = { add: async () => undefined } as unknown as Queue<AuctionJobData, void, AuctionJobName>;
 
   const realtime = new RealtimeService(prisma);
-  const notifications = new NotificationsService(prisma, realtime);
+  const notifications = new NotificationsService(prisma, realtime, {
+    add: async () => undefined,
+  });
   const scheduler = new AuctionSchedulerService(
     queueStub,
     prisma,

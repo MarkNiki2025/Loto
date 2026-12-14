@@ -49,8 +49,8 @@ const seedUsers = async (): Promise<Map<string, string>> => {
 
   for (const { balance, ...data } of users) {
     const user = await prisma.user.upsert({
-      where: { email: data.email },
-      update: { username: data.username, role: data.role },
+      where: { username: data.username },
+      update: { email: data.email, role: data.role },
       create: { ...data, passwordHash: await hashPassword(DEMO_PASSWORD) },
       select: { id: true },
     });

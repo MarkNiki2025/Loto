@@ -18,7 +18,12 @@ export const users: DemoUser[] = [
   { email: 'admin@livebid.dev', username: 'admin', role: UserRole.ADMIN, balance: 0 },
   { email: 'seller@livebid.dev', username: 'seller', role: UserRole.SELLER, balance: DEMO_BALANCE },
   { email: 'olga@livebid.dev', username: 'Olga', role: UserRole.SELLER, balance: DEMO_BALANCE },
-  { email: 'taras@livebid.dev', username: 'Taras_K', role: UserRole.BIDDER, balance: DEMO_BALANCE },
+  {
+    email: 'webdeveloperdeveloper71@gmail.com',
+    username: 'Taras_K',
+    role: UserRole.BIDDER,
+    balance: DEMO_BALANCE,
+  },
   { email: 'iryna@livebid.dev', username: 'Iryna', role: UserRole.BIDDER, balance: DEMO_BALANCE },
   { email: 'marko@livebid.dev', username: 'Marko', role: UserRole.BIDDER, balance: DEMO_BALANCE },
 ];
