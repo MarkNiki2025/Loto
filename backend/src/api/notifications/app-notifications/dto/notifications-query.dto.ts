@@ -1,10 +1,10 @@
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
-import { UUID_PATTERN } from '../../wallet/constants/wallet.constants.js';
+import { UUID_PATTERN } from '../../../wallet/constants/wallet.constants.js';
 import {
   NOTIFICATIONS_DEFAULT_LIMIT,
   NOTIFICATIONS_MAX_LIMIT,
-} from '../constants/notification.constants.js';
+} from '../../constants/notification.constants.js';
 
 export class NotificationsQueryDto {
   @IsOptional()

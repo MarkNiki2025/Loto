@@ -1,4 +1,4 @@
-import type { NotificationType, Prisma } from '../../../generated/prisma/client.js';
+import type { NotificationType, Prisma } from '../../../../generated/prisma/client.js';
 
 export class NotificationDto {
   id: string;

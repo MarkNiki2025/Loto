@@ -94,7 +94,9 @@ beforeAll(async () => {
 
   const realtime = new RealtimeService(prisma);
   realtime.attach(fakeServer);
-  notifications = new NotificationsService(prisma, realtime);
+  notifications = new NotificationsService(prisma, realtime, {
+    add: async () => undefined,
+  });
   const lots = new LotsService(prisma, realtime);
   scheduler = new AuctionSchedulerService(queueStub, prisma, lots, wallets, realtime, notifications);
   bids = new BidsService(prisma, wallets, scheduler, realtime, notifications);

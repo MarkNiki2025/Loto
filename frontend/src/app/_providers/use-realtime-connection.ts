@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {
   refreshSession,
@@ -7,9 +8,16 @@ import {
   useSessionStatus,
   useSessionStore,
 } from "@/entities/user";
-import { configureSocketAuth, reconnectSocket } from "@/shared/lib/socket";
+import { notificationKeys } from "@/entities/notification";
+import {
+  configureSocketAuth,
+  getSocket,
+  reconnectSocket,
+  SocketEvent,
+} from "@/shared/lib/socket";
 
 export function useRealtimeConnection() {
+  const queryClient = useQueryClient();
   const status = useSessionStatus();
   const userId = useCurrentUser()?.id ?? null;
 
@@ -19,6 +27,18 @@ export function useRealtimeConnection() {
       refreshAccessToken: refreshSession,
     });
   }, []);
+
+  useEffect(() => {
+    const socket = getSocket();
+    const handleNotification = () => {
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    };
+
+    socket.on(SocketEvent.NOTIFICATION, handleNotification);
+    return () => {
+      socket.off(SocketEvent.NOTIFICATION, handleNotification);
+    };
+  }, [queryClient]);
 
   useEffect(() => {
     if (status === "idle" || status === "loading") return;

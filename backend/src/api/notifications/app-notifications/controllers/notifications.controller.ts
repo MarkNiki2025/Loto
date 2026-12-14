@@ -11,7 +11,7 @@ import {
 import {
   CurrentUser,
   type AuthUser,
-} from '../../../common/decorators/current-user.decorator.js';
+} from '../../../../common/decorators/current-user.decorator.js';
 import {
   NotificationDto,
   NotificationsPageDto,
@@ -19,11 +19,11 @@ import {
   UnreadCountDto,
 } from '../dto/notification-response.dto.js';
 import { NotificationsQueryDto } from '../dto/notifications-query.dto.js';
-import { NotificationsService } from '../notifications.service.js';
+import { AppNotificationsService } from '../app-notifications.service.js';
 
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) {}
+  constructor(private readonly notificationsService: AppNotificationsService) {}
 
   @Get()
   list(

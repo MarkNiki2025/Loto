@@ -52,19 +52,21 @@ export function PricePanel({ lot }: LotSectionProps) {
               {price === null ? "—" : formatMoney(price)}
             </motion.span>
           </div>
-          <AnimatePresence>
-            {delta ? (
-              <motion.span
-                key={delta.key}
-                initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-sm font-medium text-emerald-500"
-              >
-                ▲ +{formatMoney(delta.amount)} {t("justNow")}
-              </motion.span>
-            ) : null}
-          </AnimatePresence>
+          <div className="h-5 overflow-hidden">
+            <AnimatePresence>
+              {delta ? (
+                <motion.span
+                  key={delta.key}
+                  initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="block truncate text-xs font-medium text-emerald-500 sm:text-sm"
+                >
+                  ▲ +{formatMoney(delta.amount)} {t("justNow")}
+                </motion.span>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
 
         {timerTarget ? (
@@ -82,7 +84,11 @@ export function PricePanel({ lot }: LotSectionProps) {
         ) : null}
       </div>
 
-      {isLive ? <LeaderStatus lotId={lot.id} /> : null}
+      {isLive ? (
+        <div className="min-h-[4.5rem] lg:min-h-0">
+          <LeaderStatus lotId={lot.id} />
+        </div>
+      ) : null}
 
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <div>
@@ -100,6 +106,8 @@ export function PricePanel({ lot }: LotSectionProps) {
           <ShieldCheck className="size-4 text-gold" aria-hidden />
           {t("extensions", { count: lot.extensionCount, max: MAX_EXTENSIONS })}
         </p>
+      ) : isLive ? (
+        <div className="h-4 lg:hidden" aria-hidden />
       ) : null}
     </section>
   );
