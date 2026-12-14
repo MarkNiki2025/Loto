@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Suspense } from "react";
-import { AuthFormSkeleton, GuestGuard, LoginForm } from "@/features/auth";
+import { LoginForm } from "@/features/auth";
 import { Link } from "@/i18n/navigation";
 import {
   Card,
@@ -21,11 +20,7 @@ export function LoginScreen() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <Suspense fallback={<AuthFormSkeleton fields={2} />}>
-          <GuestGuard>
-            <LoginForm />
-          </GuestGuard>
-        </Suspense>
+        <LoginForm />
       </CardContent>
       <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">
         {t("noAccount")}
