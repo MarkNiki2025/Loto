@@ -25,7 +25,7 @@ export const users: DemoUser[] = [
     balance: DEMO_BALANCE,
   },
   {
-    email: 'webdeveloperdeveloper71+iryna@gmail.com',
+    email: 'iryna@livebid.dev',
     username: 'Iryna',
     role: UserRole.BIDDER,
     balance: DEMO_BALANCE,
