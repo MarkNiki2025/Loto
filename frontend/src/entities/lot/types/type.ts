@@ -1,3 +1,4 @@
+import type { InfiniteData } from "@tanstack/react-query";
 import type {
   CATALOG_SORTS,
   CATALOG_STATUSES,
@@ -65,3 +66,120 @@ export type DurationParts = {
   seconds: number;
   totalMs: number;
 };
+
+export type Bidder = {
+  id: string;
+  username: string;
+};
+
+export type Bid = {
+  id: string;
+  amount: number;
+  isAuto: boolean;
+  createdAt: string;
+  bidder: Bidder;
+  isOptimistic?: boolean;
+};
+
+export type BidsPage = {
+  items: Bid[];
+  nextCursor: number | null;
+};
+
+export type BidsData = InfiniteData<BidsPage, number | null>;
+
+export type BidsPages = Pick<InfiniteData<BidsPage>, "pages">;
+
+export type BidLotState = {
+  id: number;
+  currentPrice: number | null;
+  bidCount: number;
+  endsAt: string | null;
+  extensionCount: number;
+};
+
+export type PlaceBidInput = {
+  lotId: number;
+  amount: number;
+  idempotencyKey: string;
+};
+
+export type PlaceBidResponse = {
+  bid: Bid;
+  lot: BidLotState;
+};
+
+export type AutoBid = {
+  lotId: number;
+  maxAmount: number;
+  isActive: boolean;
+  updatedAt: string;
+};
+
+export type SetAutoBidInput = {
+  lotId: number;
+  maxAmount: number;
+};
+
+export type SetAutoBidResponse = {
+  autoBid: AutoBid;
+  lot: BidLotState;
+};
+
+export type MinBidSource = Pick<LotDetails, "startPrice" | "currentPrice" | "bidCount" | "minStep">;
+
+export type BidPlacedPayload = {
+  bidId: string;
+  bidderId: string;
+  bidderUsername: string;
+  amount: number;
+  isAuto: boolean;
+  outbidUserId: string | null;
+  currentPrice: number;
+  bidCount: number;
+};
+
+export type LotExtendedPayload = {
+  endsAt: string;
+  extensionCount: number;
+  maxExtensions: number;
+  extendedByMs: number;
+};
+
+export type LotStartedPayload = {
+  status: LotStatus;
+  endsAt: string | null;
+};
+
+export type LotClosedPayload = {
+  status: LotStatus;
+  winnerId?: string;
+  winningBidId?: string;
+  finalPrice?: number;
+};
+
+type LotEventBase = {
+  eventId: number;
+  lotId: number;
+  createdAt: string;
+  serverTime: string;
+};
+
+export type LotEventMessage = LotEventBase &
+  (
+    | { type: "BID_PLACED"; payload: BidPlacedPayload }
+    | { type: "LOT_EXTENDED"; payload: LotExtendedPayload }
+    | { type: "LOT_STARTED"; payload: LotStartedPayload }
+    | { type: "LOT_CLOSED"; payload: LotClosedPayload }
+    | { type: "LOT_CANCELLED"; payload: Record<string, unknown> }
+  );
+
+export type JoinLotAck =
+  | {
+      ok: true;
+      serverTime: string;
+      events: LotEventMessage[];
+      latestEventId: number | null;
+      resync: boolean;
+    }
+  | { ok: false; code: string };
