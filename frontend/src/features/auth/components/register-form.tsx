@@ -8,12 +8,12 @@ import { z } from "zod";
 import type { UserLocale } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 import { Field, fieldErrorId, fieldHintId } from "@/components/ui/field";
+import { FormAlert } from "@/components/form-alert";
 import { Input } from "@/components/ui/input";
 import { useRegister } from "../api/use-register";
 import { REGISTRABLE_ROLES } from "../constants/auth.constants";
 import { applyApiError } from "../lib/apply-api-error";
 import type { Translate } from "../types/type";
-import { FormAlert } from "./form-alert";
 import { SubmitButton } from "./submit-button";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;

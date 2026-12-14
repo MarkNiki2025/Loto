@@ -32,10 +32,6 @@ export type ApplyApiErrorOptions<T extends FieldValues> = {
   tErrors: TranslateWithHas;
 };
 
-export type FormAlertProps = {
-  message?: string;
-};
-
 export type SubmitButtonProps = {
   pending: boolean;
   children: React.ReactNode;

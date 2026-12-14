@@ -22,3 +22,7 @@ export type FieldProps = {
   className?: string;
   children: React.ReactNode;
 };
+
+export type FormAlertProps = {
+  message?: string;
+};
