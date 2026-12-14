@@ -10,6 +10,8 @@ export function ConnectionBadge() {
   const isLive = status === "connected";
   const isProblem = status === "reconnecting" || status === "offline";
 
+  if (isLive) return null;
+
   return (
     <span
       role="status"
