@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PlaceholderScreen } from "@/screens/placeholder";
+import { MyBidsScreen } from "@/screens/my-bids";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
@@ -8,5 +8,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function MyBidsPage() {
-  return <PlaceholderScreen titleKey="myBids" />;
+  return <MyBidsScreen />;
 }
