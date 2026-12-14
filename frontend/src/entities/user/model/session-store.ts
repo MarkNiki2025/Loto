@@ -1,3 +1,5 @@
+"use client";
+
 import { create } from "zustand";
 import type { AuthResponse, SessionStatus, User } from "./types";
 

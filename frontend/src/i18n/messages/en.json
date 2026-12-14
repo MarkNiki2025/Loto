@@ -7,13 +7,6 @@
     "language": "Language",
     "toggleTheme": "Toggle theme"
   },
-  "HomePage": {
-    "title": "LiveBid",
-    "signedInAs": "Signed in as {username}",
-    "login": "Sign in",
-    "register": "Sign up",
-    "logout": "Sign out"
-  },
   "auth": {
     "login": {
       "metaTitle": "Sign in",
@@ -71,5 +64,89 @@
     "AUTH_INVALID_CREDENTIALS": "Invalid email or password",
     "AUTH_EMAIL_OR_USERNAME_TAKEN": "Email or username is already taken",
     "AUTH_USER_BLOCKED": "Your account is blocked"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "catalog": "Catalog",
+    "myBids": "My bids",
+    "sell": "Sell",
+    "wallet": "Wallet",
+    "notifications": "Notifications",
+    "moderation": "Moderation"
+  },
+  "header": {
+    "login": "Sign in",
+    "logout": "Sign out",
+    "available": "Available: {amount}",
+    "notifications": "{count, plural, =0 {Notifications} one {# unread notification} other {# unread notifications}}"
+  },
+  "catalog": {
+    "titles": {
+      "ending": "Ending soon",
+      "newest": "New lots",
+      "price_asc": "Cheapest first",
+      "price_desc": "Most expensive first",
+      "popular": "Most popular"
+    },
+    "categories": "Categories",
+    "allCategories": "All",
+    "searchPlaceholder": "Search lots",
+    "price": {
+      "label": "Price",
+      "title": "Price, ₴",
+      "min": "From",
+      "max": "To",
+      "apply": "Apply",
+      "reset": "Reset",
+      "invalidRange": "“From” cannot be greater than “To”"
+    },
+    "sort": {
+      "label": "Sort",
+      "ending": "time",
+      "newest": "newest",
+      "price_asc": "price ↑",
+      "price_desc": "price ↓",
+      "popular": "popularity"
+    },
+    "status": {
+      "label": "Status",
+      "active": "active",
+      "live": "live",
+      "scheduled": "scheduled",
+      "ended": "ended"
+    },
+    "empty": {
+      "title": "Nothing found",
+      "description": "Try changing the search or filters",
+      "reset": "Reset filters"
+    },
+    "error": {
+      "title": "Could not load",
+      "description": "Check your connection",
+      "retry": "Retry"
+    },
+    "end": "That's all lots"
+  },
+  "lot": {
+    "bids": "{count, plural, one {# bid} other {# bids}}",
+    "startsIn": "Starts in",
+    "timer": {
+      "days": "{days}d",
+      "daysHours": "{days}d {hours}h",
+      "ended": "Ended"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "MODERATION": "In review",
+      "SCHEDULED": "Soon",
+      "LIVE": "LIVE",
+      "SOLD": "Sold",
+      "UNSOLD": "Unsold",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "placeholder": {
+    "description": "This section is coming soon",
+    "backToCatalog": "Back to catalog"
   }
 }
