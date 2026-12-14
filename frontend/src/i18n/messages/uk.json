@@ -1,5 +1,75 @@
 {
+  "metadata": {
+    "title": "LiveBid",
+    "description": "Онлайн-аукціон зі ставками в реальному часі"
+  },
+  "common": {
+    "language": "Мова",
+    "toggleTheme": "Змінити тему"
+  },
   "HomePage": {
-    "title": "Loto"
+    "title": "LiveBid",
+    "signedInAs": "Ви увійшли як {username}",
+    "login": "Увійти",
+    "register": "Зареєструватися",
+    "logout": "Вийти"
+  },
+  "auth": {
+    "login": {
+      "metaTitle": "Вхід",
+      "title": "Вхід",
+      "description": "Увійдіть, щоб робити ставки та керувати лотами",
+      "email": "Email",
+      "password": "Пароль",
+      "submit": "Увійти",
+      "noAccount": "Ще немає акаунта?",
+      "registerLink": "Зареєструватися"
+    },
+    "register": {
+      "metaTitle": "Реєстрація",
+      "title": "Створення акаунта",
+      "description": "Кілька полів і можна торгуватися",
+      "email": "Email",
+      "username": "Імʼя користувача",
+      "usernameHint": "3–32 символи: латинські літери, цифри та _",
+      "password": "Пароль",
+      "passwordHint": "Щонайменше 8 символів",
+      "submit": "Зареєструватися",
+      "hasAccount": "Вже маєте акаунт?",
+      "loginLink": "Увійти",
+      "role": {
+        "label": "Як плануєте користуватися LiveBid?",
+        "BIDDER": {
+          "title": "Купувати",
+          "description": "Робити ставки на лоти інших продавців"
+        },
+        "SELLER": {
+          "title": "Купувати й продавати",
+          "description": "Ставки, а також власні лоти й кабінет продавця"
+        }
+      }
+    }
+  },
+  "validation": {
+    "required": "Обовʼязкове поле",
+    "email": "Введіть коректний email",
+    "minLength": "Мінімум {min} символів",
+    "maxLength": "Максимум {max} символів",
+    "username": "Лише латинські літери, цифри та _",
+    "invalid": "Некоректне значення",
+    "isEmail": "Введіть коректний email",
+    "isNotEmpty": "Обовʼязкове поле",
+    "isString": "Некоректне значення",
+    "isIn": "Недопустиме значення",
+    "matches": "Некоректний формат"
+  },
+  "errors": {
+    "UNKNOWN": "Щось пішло не так. Спробуйте ще раз",
+    "NETWORK_ERROR": "Немає зʼєднання із сервером",
+    "VALIDATION_FAILED": "Перевірте правильність полів",
+    "TOO_MANY_REQUESTS": "Забагато спроб. Зачекайте трохи",
+    "AUTH_INVALID_CREDENTIALS": "Невірний email або пароль",
+    "AUTH_EMAIL_OR_USERNAME_TAKEN": "Email або імʼя користувача вже зайняті",
+    "AUTH_USER_BLOCKED": "Ваш акаунт заблоковано"
   }
 }
