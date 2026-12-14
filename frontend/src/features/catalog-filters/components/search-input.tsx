@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Input } from "@/shared/components/input";
+import { Input } from "@/components/ui/input";
 
 const DEBOUNCE_MS = 350;
 

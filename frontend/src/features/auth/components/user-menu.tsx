@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { logout, useCurrentUser, useSessionStatus } from "@/entities/user";
 import { Link, usePathname } from "@/i18n/navigation";
-import { Button, buttonVariants } from "@/shared/components/button";
-import { Skeleton } from "@/shared/components/skeleton";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function UserMenu() {
   const t = useTranslations("header");

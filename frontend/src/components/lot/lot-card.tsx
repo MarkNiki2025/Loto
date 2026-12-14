@@ -4,8 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
 import { cn } from "@/shared/lib/utils";
-import { getLotGradient } from "../lib/lot-gradient";
-import type { LotCard as LotCardData } from "../model/types";
+import { getLotGradient, type LotCardData } from "@/entities/lot";
 import { LotStatusBadge } from "./lot-status-badge";
 import { LotTimer } from "./lot-timer";
 
@@ -36,7 +35,7 @@ export function LotCard({ lot, onIntent }: LotCardProps) {
     >
       <div
         className={cn(
-          "relative aspect-[16/7] bg-linear-to-br transition-transform duration-500 motion-safe:group-hover:scale-[1.02]",
+          "relative aspect-16/7 bg-linear-to-br transition-transform duration-500 motion-safe:group-hover:scale-[1.02]",
           getLotGradient(lot.id),
         )}
       >

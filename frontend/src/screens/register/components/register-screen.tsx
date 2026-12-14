@@ -9,7 +9,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/shared/components/card";
+} from "@/components/ui/card";
 
 export function RegisterScreen() {
   const t = useTranslations("auth.register");

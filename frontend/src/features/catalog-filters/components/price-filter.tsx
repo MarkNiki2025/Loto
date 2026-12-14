@@ -4,9 +4,9 @@ import { Popover } from "@base-ui/react/popover";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Button, buttonVariants } from "@/shared/components/button";
-import { Field } from "@/shared/components/field";
-import { Input } from "@/shared/components/input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
 import { cn } from "@/shared/lib/utils";
 

@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import { Button } from "@/shared/components/button";
+import { Button } from "@/components/ui/button";
 
 type SubmitButtonProps = {
   pending: boolean;

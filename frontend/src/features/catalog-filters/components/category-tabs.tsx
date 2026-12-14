@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { categoriesQueryOptions, type Category } from "@/entities/category";
-import { Skeleton } from "@/shared/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
 type CategoryTabsProps = {

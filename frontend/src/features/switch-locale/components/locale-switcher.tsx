@@ -5,7 +5,7 @@ import { useTransition } from "react";
 import { updateUserLocale, useSessionStatus, type UserLocale } from "@/entities/user";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { Button } from "@/shared/components/button";
+import { Button } from "@/components/ui/button";
 
 export function LocaleSwitcher() {
   const t = useTranslations("common");

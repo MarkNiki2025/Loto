@@ -1,4 +1,4 @@
-import { Skeleton } from "@/shared/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function AuthFormSkeleton({ fields }: { fields: number }) {
   return (

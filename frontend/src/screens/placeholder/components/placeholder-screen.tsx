@@ -1,7 +1,7 @@
 import { Hammer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { buttonVariants } from "@/shared/components/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export function PlaceholderScreen({ titleKey }: { titleKey: string }) {
   const t = useTranslations("placeholder");

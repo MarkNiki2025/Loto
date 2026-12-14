@@ -1,10 +1,10 @@
-import { NotificationBell } from "@/entities/notification";
-import { BalanceChip } from "@/entities/wallet";
 import { UserMenu } from "@/features/auth";
 import { LocaleSwitcher } from "@/features/switch-locale";
 import { ThemeToggle } from "@/features/switch-theme";
 import { Link } from "@/i18n/navigation";
+import { BalanceChip } from "./balance-chip";
 import { MainNav } from "./main-nav";
+import { NotificationBell } from "./notification-bell";
 
 export function AppHeader() {
   return (
@@ -23,7 +23,7 @@ export function AppHeader() {
           <UserMenu />
         </div>
       </div>
-      <MainNav className="overflow-x-auto border-t px-2 py-1 [scrollbar-width:none] md:hidden" />
+      <MainNav className="overflow-x-auto border-t px-2 py-1 scrollbar:none md:hidden" />
     </header>
   );
 }

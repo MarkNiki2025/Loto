@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/utils";
-import type { LotStatus } from "../model/types";
+import type { LotStatus } from "@/entities/lot";
 
 export function LotStatusBadge({ status }: { status: LotStatus }) {
   const t = useTranslations("lot.status");

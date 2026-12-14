@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/shared/components/button";
+import { Button } from "@/components/ui/button";
 import { resolveTheme, useThemeStore } from "../model/theme-store";
 
 export function ThemeToggle() {

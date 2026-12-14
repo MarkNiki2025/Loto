@@ -4,15 +4,10 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { VirtuosoGrid } from "react-virtuoso";
-import {
-  catalogQueryOptions,
-  LotCard,
-  LotCardSkeleton,
-  lotQueryOptions,
-  type LotCardData,
-} from "@/entities/lot";
+import { LotCard, LotCardSkeleton } from "@/components";
+import { catalogQueryOptions, lotQueryOptions, type LotCardData } from "@/entities/lot";
 import { useCatalogParams } from "@/features/catalog-filters";
-import { Button } from "@/shared/components/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
 export const CATALOG_GRID_CLASS =

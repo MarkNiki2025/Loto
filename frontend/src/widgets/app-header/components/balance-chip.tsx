@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Skeleton } from "@/shared/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
-import { useWalletQuery } from "../api/wallet-queries";
+import { useWalletQuery } from "@/entities/wallet";
 
 export function BalanceChip() {
   const t = useTranslations("header");

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useServerNow } from "@/shared/lib/server-clock";
 import { cn } from "@/shared/lib/utils";
-import { pad, splitDuration } from "../lib/split-duration";
+import { pad, splitDuration } from "@/entities/lot";
 
 const URGENT_MS = 5 * 60 * 1000;
 

@@ -4,9 +4,9 @@ import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCurrentUser } from "@/entities/user";
 import { Link } from "@/i18n/navigation";
-import { buttonVariants } from "@/shared/components/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { useUnreadCountQuery } from "../api/notification-queries";
+import { useUnreadCountQuery } from "@/entities/notification";
 
 export function NotificationBell() {
   const t = useTranslations("header");

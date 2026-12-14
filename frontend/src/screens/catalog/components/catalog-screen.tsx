@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { CatalogToolbar } from "@/features/catalog-filters";
-import { Skeleton } from "@/shared/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CatalogFeed, CatalogGridSkeleton } from "@/widgets/catalog-feed";
 
 function ToolbarSkeleton() {
