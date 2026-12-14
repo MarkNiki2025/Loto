@@ -88,7 +88,7 @@ model Wallet {
   frozen    Int      @default(0)
   updatedAt DateTime @updatedAt
 
-  transactions       WalletTransaction[]
+  transactions WalletTransaction[]
 }
 
 model WalletTransaction {
@@ -216,6 +216,26 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId, createdAt])
+}
+
+model NotificationEmailTemplate {
+  notificationType NotificationType
+  locale           Locale
+  subject          String
+  body             Json
+  ctaLabel         String?
+  updatedAt        DateTime         @updatedAt
+
+  @@id([notificationType, locale])
+}
+
+model NotificationEmailBranding {
+  id           String   @id @default("default")
+  primaryColor String
+  buttonColor  String
+  footerTextUk String
+  footerTextEn String
+  updatedAt    DateTime @updatedAt
 }
 
 model AuditLog {

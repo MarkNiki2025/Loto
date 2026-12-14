@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth";
+import { AdminEmailTemplatesButton } from "@/features/admin-email-templates";
 import { LocaleSwitcher } from "@/features/switch-locale";
 import { ThemeToggle } from "@/features/switch-theme";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +23,7 @@ export function AppHeader() {
         <div className="ml-auto flex items-center gap-2">
           <BalanceChip />
           <NotificationBell />
+          <AdminEmailTemplatesButton />
           <Suspense fallback={<Skeleton className="h-8 w-20" />}>
             <LocaleSwitcher />
           </Suspense>

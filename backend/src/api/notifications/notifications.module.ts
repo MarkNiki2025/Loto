@@ -6,6 +6,7 @@ import { NotificationsController } from './app-notifications/controllers/notific
 import { NOTIFICATION_EMAIL_QUEUE } from './email/types/types.js';
 import { NotificationEmailProcessor } from './email/notification-email.processor.js';
 import { NotificationEmailService } from './email/notification-email.service.js';
+import { NotificationEmailTemplatesService } from './email/notification-email-templates.service.js';
 import { NotificationsService } from './notifications.service.js';
 
 @Module({
@@ -18,8 +19,13 @@ import { NotificationsService } from './notifications.service.js';
     NotificationsService,
     AppNotificationsService,
     NotificationEmailService,
+    NotificationEmailTemplatesService,
     NotificationEmailProcessor,
   ],
-  exports: [NotificationsService, AppNotificationsService],
+  exports: [
+    NotificationsService,
+    AppNotificationsService,
+    NotificationEmailTemplatesService,
+  ],
 })
 export class NotificationsModule {}
