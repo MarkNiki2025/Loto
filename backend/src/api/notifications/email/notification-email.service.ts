@@ -1,8 +1,8 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
-import { buildNotificationEmail } from './notification-email-content.js';
 import { getNotificationEmailConfig } from './notification-email.config.js';
+import { NotificationEmailTemplatesService } from './notification-email-templates.service.js';
 
 @Injectable()
 export class NotificationEmailService implements OnModuleDestroy {
@@ -20,7 +20,10 @@ export class NotificationEmailService implements OnModuleDestroy {
       })
     : null;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly templates: NotificationEmailTemplatesService,
+  ) {
     if (!this.config.enabled) {
       this.logger.log('Gmail email notifications are disabled');
     }
@@ -37,11 +40,13 @@ export class NotificationEmailService implements OnModuleDestroy {
     });
 
     if (!notification) {
-      this.logger.warn(`Skipping email for missing notification=${notificationId}`);
+      this.logger.warn(
+        `Skipping email for missing notification=${notificationId}`,
+      );
       return;
     }
 
-    const content = buildNotificationEmail(
+    const content = await this.templates.buildForNotification(
       notification,
       notification.user.locale,
       this.config.appUrl,
@@ -51,6 +56,7 @@ export class NotificationEmailService implements OnModuleDestroy {
       to: notification.user.email,
       subject: content.subject,
       text: content.text,
+      html: content.html,
     });
 
     this.logger.log(

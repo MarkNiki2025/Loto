@@ -5,6 +5,8 @@ import {
   type Notification,
 } from '../src/generated/prisma/client.js';
 import { buildNotificationEmail } from '../src/api/notifications/email/notification-email-content.js';
+import { DEFAULT_EMAIL_BRANDING } from '../src/api/notifications/email/notification-email-defaults.js';
+import type { EmailTemplateDraft } from '../src/api/notifications/email/notification-email-template.types.js';
 
 const appUrl = new URL('https://auction.example');
 
@@ -58,12 +60,12 @@ describe('notification email content', () => {
     ({ type, payload, ukSubject, enSubject }) => {
       const notification = { type, payload, lotId: 24 };
 
-      expect(buildNotificationEmail(notification, Locale.uk, appUrl).subject).toBe(
-        ukSubject,
-      );
-      expect(buildNotificationEmail(notification, Locale.en, appUrl).subject).toBe(
-        enSubject,
-      );
+      expect(
+        buildNotificationEmail(notification, Locale.uk, appUrl).subject,
+      ).toBe(ukSubject);
+      expect(
+        buildNotificationEmail(notification, Locale.en, appUrl).subject,
+      ).toBe(enSubject);
     },
   );
 
@@ -85,7 +87,9 @@ describe('notification email content', () => {
     );
 
     expect(email.text).toContain('https://auction.example/uk/lots/24');
-    expect(email.text).toContain('Автоставку зупинено через недостатній баланс.');
+    expect(email.text).toContain(
+      'Автоставку зупинено через недостатній баланс.',
+    );
   });
 
   it('does not link rejected drafts and includes the moderation reason', () => {
@@ -101,5 +105,56 @@ describe('notification email content', () => {
 
     expect(email.text).toContain('Reason: Missing details');
     expect(email.text).not.toContain('/lots/24');
+  });
+
+  it('renders custom rich-text templates as escaped HTML with a plain-text fallback', () => {
+    const title = '<img src=x onerror=alert(1)>';
+    const template: EmailTemplateDraft = {
+      notificationType: NotificationType.OUTBID,
+      locale: Locale.en,
+      subject: 'Auction update',
+      body: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Current lot: ' },
+              { type: 'text', text: '{{lotTitle}}', marks: [{ type: 'bold' }] },
+            ],
+          },
+        ],
+      },
+      ctaLabel: 'Open lot',
+    };
+
+    const email = buildNotificationEmail(
+      {
+        type: NotificationType.OUTBID,
+        lotId: 24,
+        payload: { lotTitle: title, amount: 1100, byUsername: 'Rival' },
+      },
+      Locale.en,
+      appUrl,
+      template,
+      {
+        ...DEFAULT_EMAIL_BRANDING,
+        primaryColor: '#123456',
+        buttonColor: '#654321',
+        footerTextEn: 'Auction updates',
+      },
+    );
+
+    expect(email.subject).toBe('Auction update');
+    expect(email.text).toContain(title);
+    expect(email.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(email.html).not.toContain('<img src=x');
+    expect(email.html).toContain(
+      '<strong>&lt;img src=x onerror=alert(1)&gt;</strong>',
+    );
+    expect(email.html).toContain('background:#123456');
+    expect(email.html).toContain('background:#654321');
+    expect(email.html).toContain('https://auction.example/en/lots/24');
+    expect(email.html).toContain('Auction updates');
   });
 });

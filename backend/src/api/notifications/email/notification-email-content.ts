@@ -4,17 +4,32 @@ import {
   type Notification,
   type Prisma,
 } from '../../../generated/prisma/client.js';
+import {
+  DEFAULT_EMAIL_BRANDING,
+  getDefaultEmailTemplate,
+} from './notification-email-defaults.js';
+import {
+  isSafeColor,
+  renderEmailDocument,
+  renderEmailHtml,
+} from './notification-email-template-renderer.js';
+import type {
+  EmailBranding,
+  EmailTemplateDraft,
+  NotificationEmailPreview,
+} from './types/notification-email-template.types.js';
 
-export interface NotificationEmailContent {
-  subject: string;
-  text: string;
-}
+export type NotificationEmailContent = NotificationEmailPreview;
 
 function getPayloadValue(
   payload: Prisma.JsonValue,
   key: string,
 ): Prisma.JsonValue | undefined {
-  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    Array.isArray(payload)
+  ) {
     return undefined;
   }
 
@@ -30,7 +45,10 @@ function getPayloadString(
   return typeof value === 'string' ? value : fallback;
 }
 
-function getPayloadNumber(payload: Prisma.JsonValue, key: string): number | null {
+function getPayloadNumber(
+  payload: Prisma.JsonValue,
+  key: string,
+): number | null {
   const value = getPayloadValue(payload, key);
   return typeof value === 'number' ? value : null;
 }
@@ -63,6 +81,11 @@ export function buildNotificationEmail(
   notification: Pick<Notification, 'type' | 'lotId' | 'payload'>,
   locale: Locale,
   appUrl: URL,
+  template: EmailTemplateDraft = getDefaultEmailTemplate(
+    notification.type,
+    locale,
+  ),
+  branding: EmailBranding = DEFAULT_EMAIL_BRANDING,
 ): NotificationEmailContent {
   const isUkrainian = locale === Locale.uk;
   const payload = notification.payload;
@@ -72,108 +95,136 @@ export function buildNotificationEmail(
     isUkrainian ? 'лот' : 'a lot',
   );
   const amountValue = getPayloadNumber(payload, 'amount');
-  const amount = amountValue === null ? null : formatAmount(amountValue, locale);
-  let subject: string;
-  let message: string;
-  let extra: string | null = null;
+  const amount =
+    amountValue === null ? null : formatAmount(amountValue, locale);
+  const currentPriceSentence = amount
+    ? isUkrainian
+      ? ` Поточна ціна — ${amount}.`
+      : ` The current price is ${amount}.`
+    : '';
+  let autoBidMessage = '';
+  let amountPhrase = '';
+  let endingTimeSentence = '';
 
   switch (notification.type) {
     case NotificationType.OUTBID: {
-      subject = isUkrainian ? 'Вашу ставку перебили' : "You've been outbid";
-      const byUsername = getPayloadString(
-        payload,
-        'byUsername',
-        isUkrainian ? 'інший учасник' : 'another bidder',
-      );
-      message = isUkrainian
-        ? `Вашу ставку на лот «${lotTitle}» перебив користувач ${byUsername}${amount ? `. Поточна ціна — ${amount}` : ''}.`
-        : `Your bid on “${lotTitle}” was outbid by ${byUsername}${amount ? `. The current price is ${amount}` : ''}.`;
-
       if (getPayloadBoolean(payload, 'autoBidExhausted')) {
         const reason = getPayloadString(payload, 'reason', '');
-        extra =
-          isUkrainian
-            ? reason === 'INSUFFICIENT_FUNDS'
-              ? 'Автоставку зупинено через недостатній баланс.'
-              : 'Автоставку зупинено, оскільки її ліміт перебито.'
-            : reason === 'INSUFFICIENT_FUNDS'
-              ? 'Auto-bidding stopped because the available balance was insufficient.'
-              : 'Auto-bidding stopped because its limit was exceeded.';
+        autoBidMessage = isUkrainian
+          ? reason === 'INSUFFICIENT_FUNDS'
+            ? 'Автоставку зупинено через недостатній баланс.'
+            : 'Автоставку зупинено, оскільки її ліміт перебито.'
+          : reason === 'INSUFFICIENT_FUNDS'
+            ? 'Auto-bidding stopped because the available balance was insufficient.'
+            : 'Auto-bidding stopped because its limit was exceeded.';
       }
       break;
     }
     case NotificationType.WON:
-      subject = isUkrainian ? 'Ви виграли лот' : 'You won a lot';
-      message = isUkrainian
-        ? `Вітаємо! Ви виграли лот «${lotTitle}»${amount ? ` за ${amount}` : ''}.`
-        : `Congratulations! You won “${lotTitle}”${amount ? ` for ${amount}` : ''}.`;
+      amountPhrase = amount
+        ? isUkrainian
+          ? ` за ${amount}`
+          : ` for ${amount}`
+        : '';
       break;
     case NotificationType.LOT_ENDING: {
-      subject = isUkrainian ? 'Аукціон скоро завершиться' : 'Auction ending soon';
       const endsAt = getPayloadString(payload, 'endsAt', '');
-      const endingText = endsAt
+      endingTimeSentence = endsAt
         ? isUkrainian
           ? ` Час завершення: ${formatDate(endsAt, locale)}.`
           : ` Ending at: ${formatDate(endsAt, locale)}.`
         : '';
-      message = isUkrainian
-        ? `Аукціон лота «${lotTitle}» скоро завершиться.${endingText}`
-        : `The auction for “${lotTitle}” is ending soon.${endingText}`;
       break;
     }
     case NotificationType.LOT_SOLD: {
-      subject = isUkrainian ? 'Ваш лот продано' : 'Your lot was sold';
-      const winner = getPayloadString(
-        payload,
-        'winnerUsername',
-        isUkrainian ? 'покупець' : 'the buyer',
-      );
-      message = isUkrainian
-        ? `Лот «${lotTitle}» продано${amount ? ` за ${amount}` : ''}. Переможець — ${winner}.`
-        : `“${lotTitle}” was sold${amount ? ` for ${amount}` : ''}. The winner is ${winner}.`;
+      amountPhrase = amount
+        ? isUkrainian
+          ? ` за ${amount}`
+          : ` for ${amount}`
+        : '';
       break;
     }
     case NotificationType.LOT_APPROVED:
-      subject = isUkrainian ? 'Ваш лот схвалено' : 'Your lot was approved';
-      message = isUkrainian
-        ? `Ваш лот «${lotTitle}» схвалено.`
-        : `Your lot “${lotTitle}” was approved.`;
       break;
-    case NotificationType.LOT_REJECTED: {
-      subject = isUkrainian ? 'Ваш лот відхилено' : 'Your lot was rejected';
-      const reason = getPayloadString(
-        payload,
-        'reason',
-        isUkrainian ? 'Причина не вказана.' : 'No reason was provided.',
-      );
-      message = isUkrainian
-        ? `Ваш лот «${lotTitle}» відхилено. Причина: ${reason}`
-        : `Your lot “${lotTitle}” was rejected. Reason: ${reason}`;
+    case NotificationType.LOT_REJECTED:
       break;
-    }
     default:
       throw new Error(
         `Unsupported notification type=${String(notification.type)}`,
       );
   }
 
+  const byUsername = getPayloadString(
+    payload,
+    'byUsername',
+    isUkrainian ? 'інший учасник' : 'another bidder',
+  );
+  const winnerUsername = getPayloadString(
+    payload,
+    'winnerUsername',
+    isUkrainian ? 'покупець' : 'the buyer',
+  );
+  const reason = getPayloadString(
+    payload,
+    'reason',
+    isUkrainian ? 'Причина не вказана.' : 'No reason was provided.',
+  );
+  const variables: Record<string, string> = {
+    lotTitle,
+    amount: amount ?? '',
+    byUsername,
+    winnerUsername,
+    reason,
+    currentPriceSentence,
+    autoBidMessage,
+    amountPhrase,
+    endingTimeSentence,
+    endsAt: getPayloadString(payload, 'endsAt', ''),
+  };
+  if (!isSafeColor(branding.primaryColor) || !isSafeColor(branding.buttonColor)) {
+    throw new Error('Email branding contains an invalid color');
+  }
+  const safeBranding = branding;
+  const renderedBody = renderEmailDocument(
+    template.body,
+    variables,
+    safeBranding.primaryColor,
+  );
+  const subject = template.subject
+    .replace(
+      /\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g,
+      (_match, name: string) => variables[name] ?? '',
+    )
+    .replace(/[\r\n]+/g, ' ');
   const link =
     notification.lotId !== null &&
     notification.type !== NotificationType.LOT_REJECTED
       ? new URL(`/${locale}/lots/${notification.lotId}`, appUrl).toString()
       : null;
+  const ctaLabel = template.ctaLabel?.trim() || null;
+  const footerText =
+    locale === Locale.uk
+      ? safeBranding.footerTextUk
+      : safeBranding.footerTextEn;
+  const text = [
+    renderedBody.text,
+    ctaLabel && link ? `${ctaLabel}: ${link}` : null,
+    footerText,
+  ]
+    .filter((line): line is string => Boolean(line))
+    .join('\n\n');
 
   return {
     subject,
-    text: [
-      message,
-      extra,
-      link
-        ? `${isUkrainian ? 'Переглянути лот' : 'View lot'}: ${link}`
-        : null,
-      'LiveBid',
-    ]
-      .filter((line): line is string => line !== null)
-      .join('\n\n'),
+    text,
+    html: renderEmailHtml({
+      locale,
+      bodyHtml: renderedBody.html,
+      subject,
+      ctaLabel,
+      ctaUrl: link,
+      branding: safeBranding,
+      footerText,
+    }),
   };
 }
