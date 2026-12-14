@@ -4,8 +4,8 @@ import { Link } from "@/i18n/navigation";
 
 export function AuthHeader() {
   return (
-    <header className="flex h-14 items-center justify-between border-b px-4 sm:px-6">
-      <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
+    <header className="flex h-16 items-center justify-between border-b px-4 sm:px-6">
+      <Link href="/lots" className="flex items-center gap-1.5 text-lg font-semibold text-gold">
         <span aria-hidden>◈</span>
         LiveBid
       </Link>

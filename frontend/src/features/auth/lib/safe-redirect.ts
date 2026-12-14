@@ -1,4 +1,4 @@
-export const DEFAULT_REDIRECT = "/";
+export const DEFAULT_REDIRECT = "/lots";
 
 export function getSafeRedirect(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {

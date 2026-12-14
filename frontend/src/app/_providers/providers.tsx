@@ -1,9 +1,9 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "next-themes";
 import { useState } from "react";
 import { useSessionBootstrap } from "@/entities/user";
+import { ThemeSync } from "@/features/switch-theme";
 import { isApiError } from "@/shared/api";
 
 const MAX_QUERY_RETRIES = 2;
@@ -36,11 +36,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <QueryClientProvider client={queryClient}>
-        <SessionBootstrap />
-        {children}
-      </QueryClientProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeSync />
+      <SessionBootstrap />
+      {children}
+    </QueryClientProvider>
   );
 }

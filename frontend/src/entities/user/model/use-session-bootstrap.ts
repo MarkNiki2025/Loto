@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect } from "react";
 import { connectSessionToApi, refreshSession } from "../api/session-api";
 import { useSessionStore } from "./session-store";

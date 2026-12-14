@@ -7,13 +7,6 @@
     "language": "Мова",
     "toggleTheme": "Змінити тему"
   },
-  "HomePage": {
-    "title": "LiveBid",
-    "signedInAs": "Ви увійшли як {username}",
-    "login": "Увійти",
-    "register": "Зареєструватися",
-    "logout": "Вийти"
-  },
   "auth": {
     "login": {
       "metaTitle": "Вхід",
@@ -71,5 +64,89 @@
     "AUTH_INVALID_CREDENTIALS": "Невірний email або пароль",
     "AUTH_EMAIL_OR_USERNAME_TAKEN": "Email або імʼя користувача вже зайняті",
     "AUTH_USER_BLOCKED": "Ваш акаунт заблоковано"
+  },
+  "nav": {
+    "label": "Основна навігація",
+    "catalog": "Каталог",
+    "myBids": "Мої ставки",
+    "sell": "Продавати",
+    "wallet": "Гаманець",
+    "notifications": "Сповіщення",
+    "moderation": "Модерація"
+  },
+  "header": {
+    "login": "Увійти",
+    "logout": "Вийти",
+    "available": "Доступно: {amount}",
+    "notifications": "{count, plural, =0 {Сповіщення} one {# непрочитане сповіщення} few {# непрочитані сповіщення} many {# непрочитаних сповіщень} other {# непрочитаного сповіщення}}"
+  },
+  "catalog": {
+    "titles": {
+      "ending": "Скоро завершуються",
+      "newest": "Нові лоти",
+      "price_asc": "Спочатку дешевші",
+      "price_desc": "Спочатку дорожчі",
+      "popular": "Найпопулярніші"
+    },
+    "categories": "Категорії",
+    "allCategories": "Усі",
+    "searchPlaceholder": "Пошук лотів",
+    "price": {
+      "label": "Ціна",
+      "title": "Ціна, ₴",
+      "min": "Від",
+      "max": "До",
+      "apply": "Застосувати",
+      "reset": "Скинути",
+      "invalidRange": "«Від» не може бути більше за «До»"
+    },
+    "sort": {
+      "label": "Сортування",
+      "ending": "час",
+      "newest": "новизна",
+      "price_asc": "ціна ↑",
+      "price_desc": "ціна ↓",
+      "popular": "популярність"
+    },
+    "status": {
+      "label": "Статус",
+      "active": "активні",
+      "live": "live",
+      "scheduled": "заплановані",
+      "ended": "завершені"
+    },
+    "empty": {
+      "title": "Нічого не знайдено",
+      "description": "Спробуйте змінити пошук або фільтри",
+      "reset": "Скинути фільтри"
+    },
+    "error": {
+      "title": "Не вдалося завантажити",
+      "description": "Перевірте зʼєднання",
+      "retry": "Повторити"
+    },
+    "end": "Це всі лоти"
+  },
+  "lot": {
+    "bids": "{count, plural, one {# ставка} few {# ставки} many {# ставок} other {# ставки}}",
+    "startsIn": "Старт через",
+    "timer": {
+      "days": "{days}д",
+      "daysHours": "{days}д {hours}г",
+      "ended": "Завершено"
+    },
+    "status": {
+      "DRAFT": "Чернетка",
+      "MODERATION": "На модерації",
+      "SCHEDULED": "Скоро",
+      "LIVE": "LIVE",
+      "SOLD": "Продано",
+      "UNSOLD": "Не продано",
+      "CANCELLED": "Скасовано"
+    }
+  },
+  "placeholder": {
+    "description": "Цей розділ зʼявиться найближчим часом",
+    "backToCatalog": "До каталогу"
   }
 }
