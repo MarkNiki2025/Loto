@@ -1,0 +1,167 @@
+import { LotStatus, UserRole } from '../../src/generated/prisma/client.js';
+import type { DemoLot, DemoUser } from './types.js';
+
+export const DEMO_PASSWORD = 'password123';
+export const DEMO_BALANCE = 50_000;
+
+const HOUR = 60;
+const DAY = 24 * HOUR;
+
+export const categories = [
+  { slug: 'watches', nameUk: 'Годинники', nameEn: 'Watches' },
+  { slug: 'art', nameUk: 'Мистецтво', nameEn: 'Art' },
+  { slug: 'tech', nameUk: 'Техніка', nameEn: 'Electronics' },
+  { slug: 'collectibles', nameUk: 'Колекціонування', nameEn: 'Collectibles' },
+];
+
+export const users: DemoUser[] = [
+  { email: 'admin@livebid.dev', username: 'admin', role: UserRole.ADMIN, balance: 0 },
+  { email: 'seller@livebid.dev', username: 'seller', role: UserRole.SELLER, balance: DEMO_BALANCE },
+  { email: 'olga@livebid.dev', username: 'Olga', role: UserRole.SELLER, balance: DEMO_BALANCE },
+  { email: 'taras@livebid.dev', username: 'Taras_K', role: UserRole.BIDDER, balance: DEMO_BALANCE },
+  { email: 'iryna@livebid.dev', username: 'Iryna', role: UserRole.BIDDER, balance: DEMO_BALANCE },
+  { email: 'marko@livebid.dev', username: 'Marko', role: UserRole.BIDDER, balance: DEMO_BALANCE },
+];
+
+export const lots: DemoLot[] = [
+  {
+    title: 'Omega Speedmaster 1969',
+    description: 'Механічний хронограф, калібр 861. Оригінальний циферблат, сервіс у 2023 році.',
+    category: 'watches',
+    seller: 'seller',
+    status: LotStatus.LIVE,
+    startPrice: 30_000,
+    minStep: 500,
+    startsInMinutes: -DAY,
+    endsInMinutes: 20,
+    bids: [
+      { bidder: 'Iryna', amount: 30_000, minutesAgo: 300 },
+      { bidder: 'Taras_K', amount: 35_000, minutesAgo: 120 },
+      { bidder: 'Iryna', amount: 40_000, minutesAgo: 60 },
+      { bidder: 'Taras_K', amount: 45_000, minutesAgo: 5 },
+    ],
+  },
+  {
+    title: 'Sony Walkman TPS-L2',
+    description: 'Перший Walkman 1979 року. Робочий, з оригінальними навушниками.',
+    category: 'tech',
+    seller: 'Olga',
+    status: LotStatus.LIVE,
+    startPrice: 1_000,
+    minStep: 100,
+    startsInMinutes: -2 * HOUR,
+    endsInMinutes: 4,
+    bids: [
+      { bidder: 'Marko', amount: 1_000, minutesAgo: 50 },
+      { bidder: 'Taras_K', amount: 1_200, minutesAgo: 20 },
+      { bidder: 'Marko', amount: 1_500, minutesAgo: 2 },
+    ],
+  },
+  {
+    title: 'Вечір над Дніпром',
+    description: 'Полотно, олія, 60×80 см. Підпис автора, 1974 рік.',
+    category: 'art',
+    seller: 'Olga',
+    status: LotStatus.LIVE,
+    startPrice: 5_000,
+    minStep: 200,
+    startsInMinutes: -DAY,
+    endsInMinutes: 45,
+    bids: [
+      { bidder: 'Taras_K', amount: 5_000, minutesAgo: 400 },
+      { bidder: 'Marko', amount: 5_400, minutesAgo: 100 },
+    ],
+  },
+  {
+    title: 'Leica M3 1954',
+    description: 'Далекомірна камера з об’єктивом Summicron 50 мм. Затвор працює на всіх витримках.',
+    category: 'tech',
+    seller: 'seller',
+    status: LotStatus.LIVE,
+    startPrice: 20_000,
+    minStep: 500,
+    startsInMinutes: -6 * HOUR,
+    endsInMinutes: 3 * HOUR,
+    bids: [
+      { bidder: 'Marko', amount: 20_000, minutesAgo: 200 },
+      { bidder: 'Iryna', amount: 21_500, minutesAgo: 30 },
+    ],
+  },
+  {
+    title: 'Gibson Les Paul Standard 1978',
+    description: 'Електрогітара у кольорі sunburst, оригінальні звукознімачі, кейс у комплекті.',
+    category: 'collectibles',
+    seller: 'seller',
+    status: LotStatus.LIVE,
+    startPrice: 25_000,
+    minStep: 1_000,
+    startsInMinutes: -HOUR,
+    endsInMinutes: DAY,
+    bids: [],
+  },
+  {
+    title: 'Rolex Datejust 1972',
+    description: 'Автоматичний механізм, сталь, оригінальний браслет Jubilee.',
+    category: 'watches',
+    seller: 'seller',
+    status: LotStatus.SCHEDULED,
+    startPrice: 40_000,
+    minStep: 1_000,
+    startsInMinutes: HOUR,
+    endsInMinutes: DAY,
+    bids: [],
+  },
+  {
+    title: 'Nintendo Game Boy 1989',
+    description: 'Перша ревізія, екран без битих пікселів, картридж Tetris у комплекті.',
+    category: 'tech',
+    seller: 'Olga',
+    status: LotStatus.SOLD,
+    startPrice: 2_000,
+    minStep: 100,
+    startsInMinutes: -3 * DAY,
+    endsInMinutes: -DAY,
+    bids: [
+      { bidder: 'Taras_K', amount: 2_000, minutesAgo: 4_000 },
+      { bidder: 'Iryna', amount: 2_500, minutesAgo: 3_000 },
+      { bidder: 'Taras_K', amount: 2_800, minutesAgo: 2_500 },
+      { bidder: 'Iryna', amount: 3_200, minutesAgo: 2_000 },
+    ],
+  },
+  {
+    title: 'Набір марок УНР 1918',
+    description: 'Шагівки, 12 марок без гашення, у кляйсері.',
+    category: 'collectibles',
+    seller: 'seller',
+    status: LotStatus.UNSOLD,
+    startPrice: 8_000,
+    minStep: 500,
+    startsInMinutes: -4 * DAY,
+    endsInMinutes: -2 * DAY,
+    bids: [],
+  },
+  {
+    title: 'Карта Києва 1850 р.',
+    description: 'Літографія, 45×60 см, у рамі під склом.',
+    category: 'collectibles',
+    seller: 'Olga',
+    status: LotStatus.MODERATION,
+    startPrice: 15_000,
+    minStep: 500,
+    startsInMinutes: 2 * HOUR,
+    endsInMinutes: 2 * DAY,
+    bids: [],
+  },
+  {
+    title: 'The Beatles — Abbey Road, 1969',
+    description: 'Перший британський прес, конверт у доброму стані.',
+    category: 'collectibles',
+    seller: 'seller',
+    status: LotStatus.DRAFT,
+    startPrice: 3_000,
+    minStep: 100,
+    startsInMinutes: null,
+    endsInMinutes: null,
+    bids: [],
+  },
+];
