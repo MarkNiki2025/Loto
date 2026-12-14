@@ -6,7 +6,7 @@ import {
   lotKeys,
   mergeLotState,
   placeBid,
-  prependBid,
+  upsertBid,
   type BidsData,
   type LotDetails,
 } from "@/entities/lot";
@@ -38,7 +38,7 @@ export function usePlaceBid(lotId: number) {
 
       if (user) {
         queryClient.setQueryData<BidsData>(lotKeys.bids(lotId), (data) =>
-          prependBid(data, {
+          upsertBid(data, {
             id: `${OPTIMISTIC_BID_PREFIX}${idempotencyKey}`,
             amount,
             isAuto: false,
@@ -61,7 +61,7 @@ export function usePlaceBid(lotId: number) {
     onSuccess: (response, { idempotencyKey }) => {
       queryClient.setQueryData<LotDetails>(lotKeys.detail(lotId), (lot) => mergeLotState(lot, response.lot));
       queryClient.setQueryData<BidsData>(lotKeys.bids(lotId), (data) =>
-        prependBid(data, response.bid, `${OPTIMISTIC_BID_PREFIX}${idempotencyKey}`),
+        upsertBid(data, response.bid, `${OPTIMISTIC_BID_PREFIX}${idempotencyKey}`),
       );
     },
 

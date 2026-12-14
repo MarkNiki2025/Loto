@@ -49,7 +49,7 @@ export {
   flattenBids,
   getLeadingBid,
   mergeLotState,
-  prependBid,
+  upsertBid,
 } from "./lib/lot-cache";
 export { getLotGradient } from "./lib/lot-gradient";
 export { getBidStep, getMinBid } from "./lib/min-bid";

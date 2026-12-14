@@ -1,7 +1,7 @@
 import {
   dropOptimisticBids,
   lotKeys,
-  prependBid,
+  upsertBid,
   type BidsData,
   type LotDetails,
 } from "@/entities/lot";
@@ -22,7 +22,7 @@ export function applyLotEvent({ queryClient, event, userId }: ApplyLotEventOptio
         lot && { ...lot, currentPrice: payload.currentPrice, bidCount: payload.bidCount },
       );
       queryClient.setQueryData<BidsData>(bidsKey, (data) =>
-        prependBid(dropOptimisticBids(data, payload.bidderId, payload.amount), {
+        upsertBid(dropOptimisticBids(data, payload.bidderId, payload.amount), {
           id: payload.bidId,
           amount: payload.amount,
           isAuto: payload.isAuto,
