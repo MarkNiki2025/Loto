@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useCurrentUser, type UserRole } from "@/entities/user";
+import { useCurrentUser } from "@/entities/user";
 import { useRouter } from "@/i18n/navigation";
 import { DEFAULT_REDIRECT } from "../lib/safe-redirect";
+import type { RoleGuardProps } from "../types/type";
 import { AuthGuard } from "./auth-guard";
 import { GuardSkeleton } from "./guard-skeleton";
-
-type RoleGuardProps = {
-  roles: readonly UserRole[];
-  children: React.ReactNode;
-};
 
 function RoleCheck({ roles, children }: RoleGuardProps) {
   const user = useCurrentUser();

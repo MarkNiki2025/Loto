@@ -9,7 +9,7 @@ import { Field, fieldErrorId } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useLogin } from "../api/use-login";
 import { applyApiError } from "../lib/apply-api-error";
-import type { Translate } from "../lib/types";
+import type { Translate } from "../types/type";
 import { FormAlert } from "./form-alert";
 import { SubmitButton } from "./submit-button";
 

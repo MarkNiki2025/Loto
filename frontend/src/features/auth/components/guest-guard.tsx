@@ -5,7 +5,7 @@ import { useSessionStatus } from "@/entities/user";
 import { useRouter } from "@/i18n/navigation";
 import { getSafeRedirect } from "../lib/safe-redirect";
 
-export function GuestGuard({ children }: { children: React.ReactNode }) {
+export function GuestGuard({ children }: React.PropsWithChildren) {
   const status = useSessionStatus();
   const router = useRouter();
 

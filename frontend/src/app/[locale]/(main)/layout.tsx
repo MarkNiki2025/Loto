@@ -1,6 +1,6 @@
 import { AppHeader } from "@/widgets/app-header";
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+export default function MainLayout({ children }: React.PropsWithChildren) {
   return (
     <>
       <AppHeader />

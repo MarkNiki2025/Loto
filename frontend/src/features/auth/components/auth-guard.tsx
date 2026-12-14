@@ -5,7 +5,7 @@ import { useSessionStatus } from "@/entities/user";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { GuardSkeleton } from "./guard-skeleton";
 
-export function AuthGuard({ children }: { children: React.ReactNode }) {
+export function AuthGuard({ children }: React.PropsWithChildren) {
   const status = useSessionStatus();
   const router = useRouter();
   const pathname = usePathname();

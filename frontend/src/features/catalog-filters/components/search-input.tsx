@@ -4,13 +4,9 @@ import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
+import type { SearchInputProps } from "../types/type";
 
 const DEBOUNCE_MS = 350;
-
-type SearchInputProps = {
-  value?: string;
-  onChange: (value: string | undefined) => void;
-};
 
 export function SearchInput({ value = "", onChange }: SearchInputProps) {
   const t = useTranslations("catalog");

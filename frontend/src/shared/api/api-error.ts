@@ -1,8 +1,4 @@
-export type ApiErrorDetail = {
-  field: string;
-  rule: string;
-  params?: Record<string, unknown>;
-};
+import type { ApiErrorDetail } from "./types/type";
 
 export const NETWORK_ERROR_CODE = "NETWORK_ERROR";
 export const UNKNOWN_ERROR_CODE = "UNKNOWN";

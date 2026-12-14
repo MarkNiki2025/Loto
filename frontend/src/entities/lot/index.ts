@@ -3,17 +3,20 @@ export type {
   CatalogPage,
   CatalogSort,
   CatalogStatus,
+  DurationParts,
   LotCard as LotCardData,
   LotCategory,
   LotDetails,
+  LotSeller,
   LotStatus,
-} from "./model/types";
+} from "./types/type";
 export {
   CATALOG_SORTS,
   CATALOG_STATUSES,
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_STATUS,
-} from "./model/types";
+  LOT_STATUSES,
+} from "./constants/lot.constants";
 export { catalogQueryOptions, lotKeys, lotQueryOptions } from "./api/lot-queries";
 export { getLotGradient } from "./lib/lot-gradient";
-export { pad, splitDuration, type DurationParts } from "./lib/split-duration";
+export { pad, splitDuration } from "./lib/split-duration";

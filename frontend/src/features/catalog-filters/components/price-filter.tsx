@@ -9,12 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
 import { cn } from "@/shared/lib/utils";
-
-type PriceRange = { minPrice?: number; maxPrice?: number };
-
-type PriceFilterProps = PriceRange & {
-  onChange: (range: PriceRange) => void;
-};
+import type { PriceFilterProps } from "../types/type";
 
 const toNumber = (value: string) => {
   const digits = value.replace(/\D/g, "");

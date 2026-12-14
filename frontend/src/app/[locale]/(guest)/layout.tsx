@@ -1,7 +1,7 @@
 import { GuestGuard } from "@/features/auth";
 import { AuthHeader } from "@/widgets/auth-header";
 
-export default function GuestLayout({ children }: { children: React.ReactNode }) {
+export default function GuestLayout({ children }: React.PropsWithChildren) {
   return (
     <>
       <AuthHeader />

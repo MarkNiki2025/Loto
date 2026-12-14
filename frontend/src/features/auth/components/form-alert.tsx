@@ -1,6 +1,7 @@
 import { CircleAlert } from "lucide-react";
+import type { FormAlertProps } from "../types/type";
 
-export function FormAlert({ message }: { message?: string }) {
+export function FormAlert({ message }: FormAlertProps) {
   if (!message) return null;
 
   return (

@@ -1,31 +1,14 @@
-export const LOT_STATUSES = [
-  "DRAFT",
-  "MODERATION",
-  "SCHEDULED",
-  "LIVE",
-  "SOLD",
-  "UNSOLD",
-  "CANCELLED",
-] as const;
+import type {
+  CATALOG_SORTS,
+  CATALOG_STATUSES,
+  LOT_STATUSES,
+} from "../constants/lot.constants";
 
 export type LotStatus = (typeof LOT_STATUSES)[number];
 
-export const CATALOG_SORTS = [
-  "ending",
-  "newest",
-  "price_asc",
-  "price_desc",
-  "popular",
-] as const;
-
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
-export const CATALOG_STATUSES = ["active", "live", "scheduled", "ended"] as const;
-
 export type CatalogStatus = (typeof CATALOG_STATUSES)[number];
-
-export const DEFAULT_CATALOG_SORT: CatalogSort = "ending";
-export const DEFAULT_CATALOG_STATUS: CatalogStatus = "active";
 
 export type LotCategory = {
   id: number;
@@ -46,6 +29,11 @@ export type LotCard = {
   category: LotCategory | null;
 };
 
+export type LotSeller = {
+  id: string;
+  username: string;
+};
+
 export type LotDetails = LotCard & {
   description: string;
   minStep: number | null;
@@ -53,7 +41,7 @@ export type LotDetails = LotCard & {
   rejectReason: string | null;
   createdAt: string;
   updatedAt: string;
-  seller: { id: string; username: string };
+  seller: LotSeller;
 };
 
 export type CatalogPage = {
@@ -68,4 +56,12 @@ export type CatalogFilters = {
   sort: CatalogSort;
   minPrice?: number;
   maxPrice?: number;
+};
+
+export type DurationParts = {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  totalMs: number;
 };

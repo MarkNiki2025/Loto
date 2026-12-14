@@ -1,10 +1,4 @@
-export type DurationParts = {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  totalMs: number;
-};
+import type { DurationParts } from "../types/type";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

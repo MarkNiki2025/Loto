@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentUser } from "@/entities/user";
 import { request } from "@/shared/api";
+import type { UnreadCount } from "../types/type";
 
 export const notificationKeys = {
   all: ["notifications"] as const,
@@ -15,7 +16,7 @@ export function useUnreadCountQuery() {
   return useQuery({
     queryKey: notificationKeys.unreadCount(user?.id ?? ""),
     queryFn: ({ signal }) =>
-      request<{ count: number }>("/notifications/unread-count", { signal }),
+      request<UnreadCount>("/notifications/unread-count", { signal }),
     select: (data) => data.count,
     enabled: !!user,
     staleTime: 30_000,

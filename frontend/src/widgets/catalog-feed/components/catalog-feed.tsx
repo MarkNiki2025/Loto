@@ -9,17 +9,17 @@ import { catalogQueryOptions, lotQueryOptions, type LotCardData } from "@/entiti
 import { useCatalogParams } from "@/features/catalog-filters";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/shared/lib/utils";
+import type {
+  CatalogFeedProps,
+  CatalogGridSkeletonProps,
+  FeedContext,
+  FeedFooterProps,
+} from "../types/type";
 
 export const CATALOG_GRID_CLASS =
   "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
-type FeedContext = {
-  isFetchingNextPage: boolean;
-  hasNextPage: boolean;
-  total: number;
-};
-
-export function CatalogGridSkeleton({ count = 8 }: { count?: number }) {
+export function CatalogGridSkeleton({ count = 8 }: CatalogGridSkeletonProps) {
   return (
     <div className={CATALOG_GRID_CLASS}>
       {Array.from({ length: count }, (_, index) => (
@@ -29,7 +29,7 @@ export function CatalogGridSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-function FeedFooter({ context }: { context?: FeedContext }) {
+function FeedFooter({ context }: FeedFooterProps) {
   const t = useTranslations("catalog");
   if (!context) return null;
 
@@ -50,10 +50,10 @@ function FeedFooter({ context }: { context?: FeedContext }) {
 
 const GRID_COMPONENTS = { Footer: FeedFooter };
 
-export function CatalogFeed() {
+export function CatalogFeed({ filters }: CatalogFeedProps) {
   const t = useTranslations("catalog");
   const queryClient = useQueryClient();
-  const { filters, hasActiveFilters, resetFilters, isPending: isNavigating } = useCatalogParams();
+  const { hasActiveFilters, resetFilters, isPending: isNavigating } = useCatalogParams();
 
   const {
     data,

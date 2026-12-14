@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCurrentUser } from "@/entities/user";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
+import type { MainNavProps, NavLink } from "../types/type";
 
 const USER_LINKS = [
   { href: "/lots", key: "catalog" },
@@ -17,9 +18,7 @@ const ADMIN_LINKS = [
   { href: "/admin/moderation", key: "moderation", activePrefix: "/admin" },
 ] as const;
 
-type NavLink = { href: string; key: string; activePrefix?: string };
-
-export function MainNav({ className }: { className?: string }) {
+export function MainNav({ className }: MainNavProps) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const user = useCurrentUser();

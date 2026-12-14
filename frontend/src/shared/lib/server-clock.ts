@@ -2,11 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-
-type ServerClockState = {
-  offsetMs: number;
-  setOffset: (offsetMs: number) => void;
-};
+import type { ServerClockState } from "./types/type";
 
 export const useServerClock = create<ServerClockState>()((set) => ({
   offsetMs: 0,

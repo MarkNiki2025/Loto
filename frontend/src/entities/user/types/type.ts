@@ -1,4 +1,4 @@
-export const USER_ROLES = ["BIDDER", "SELLER", "ADMIN"] as const;
+import type { USER_ROLES } from "../constants/user.constants";
 
 export type UserRole = (typeof USER_ROLES)[number];
 
@@ -18,3 +18,13 @@ export type AuthResponse = {
 };
 
 export type SessionStatus = "idle" | "loading" | "authenticated" | "guest";
+
+export type SessionState = {
+  status: SessionStatus;
+  accessToken: string | null;
+  user: User | null;
+  setSession: (response: AuthResponse) => void;
+  setUser: (user: User) => void;
+  setStatus: (status: SessionStatus) => void;
+  clear: () => void;
+};

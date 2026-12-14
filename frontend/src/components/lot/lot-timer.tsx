@@ -4,13 +4,9 @@ import { useTranslations } from "next-intl";
 import { useServerNow } from "@/shared/lib/server-clock";
 import { cn } from "@/shared/lib/utils";
 import { pad, splitDuration } from "@/entities/lot";
+import type { LotTimerProps } from "../types/type";
 
 const URGENT_MS = 5 * 60 * 1000;
-
-type LotTimerProps = {
-  target: string;
-  className?: string;
-};
 
 export function LotTimer({ target, className }: LotTimerProps) {
   const t = useTranslations("lot.timer");

@@ -1,5 +1,5 @@
 import { request } from "@/shared/api";
-import type { CatalogFilters, CatalogPage, LotDetails } from "../model/types";
+import type { CatalogFilters, CatalogPage, LotDetails } from "../types/type";
 
 export const CATALOG_PAGE_SIZE = 24;
 

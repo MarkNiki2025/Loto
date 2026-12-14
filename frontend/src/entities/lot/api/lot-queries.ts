@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import type { CatalogFilters } from "../model/types";
+import type { CatalogFilters } from "../types/type";
 import { fetchCatalog, fetchLot } from "./lot-api";
 
 export const lotKeys = {

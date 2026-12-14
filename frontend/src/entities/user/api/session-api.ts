@@ -1,6 +1,6 @@
 import { configureAuth, request } from "@/shared/api";
 import { useSessionStore } from "../model/session-store";
-import type { AuthResponse, User, UserLocale } from "../model/types";
+import type { AuthResponse, User, UserLocale } from "../types/type";
 
 let pendingRefresh: Promise<string | null> | null = null;
 

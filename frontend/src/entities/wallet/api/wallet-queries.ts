@@ -3,7 +3,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCurrentUser } from "@/entities/user";
 import { request } from "@/shared/api";
-import type { Wallet } from "../model/types";
+import type { Wallet } from "../types/type";
 
 export const walletKeys = {
   all: ["wallet"] as const,
