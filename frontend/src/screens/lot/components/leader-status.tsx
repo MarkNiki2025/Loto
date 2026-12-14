@@ -40,7 +40,7 @@ export function LeaderStatus({ lotId }: LotIdProps) {
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="grid">
                 <span className="font-medium">{t("outbid")}</span>
-                <span className="text-xs opacity-80">
+                <span className="line-clamp-2 text-xs opacity-80">
                   {t("outbidHint", { username: state.leader.username })}
                 </span>
               </span>

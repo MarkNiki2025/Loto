@@ -32,57 +32,61 @@ export function BidHistory({ lotId, status: lotStatus }: BidHistoryProps) {
         {t("title")}
       </h2>
 
-      {status === "pending" ? (
-        <div className="grid gap-2" aria-hidden>
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-10 w-full" />
-          ))}
-        </div>
-      ) : bids.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("empty")}</p>
-      ) : (
-        <ol className="grid gap-1">
-          <AnimatePresence initial={false}>
-            {bids.map((bid, index) => (
-              <motion.li
-                key={bid.id}
-                layout={!reduceMotion}
-                initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn(
-                  "flex items-center justify-between gap-3 rounded-lg px-2 py-2",
-                  bid.bidder.id === userId && "bg-gold/10",
-                  showLeader && index === 0 && "ring-1 ring-gold/40",
-                  bid.isOptimistic && "opacity-60",
-                )}
-              >
-                <div className="grid">
-                  <span className="text-sm font-medium">
-                    {bid.bidder.id === userId ? t("you") : bid.bidder.username}
-                    {bid.isAuto ? (
-                      <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[0.65rem] uppercase text-muted-foreground">
-                        {t("auto")}
+      <div className="h-40 overflow-y-auto overscroll-contain lg:h-auto lg:overflow-visible">
+        {status === "pending" ? (
+          <div className="grid gap-2" aria-hidden>
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton key={index} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : bids.length === 0 ? (
+          <p className="flex h-full items-center text-sm text-muted-foreground">
+            {t("empty")}
+          </p>
+        ) : (
+          <ol className="grid gap-1">
+            <AnimatePresence initial={false}>
+              {bids.map((bid, index) => (
+                <motion.li
+                  key={bid.id}
+                  layout={!reduceMotion}
+                  initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-lg px-2 py-2",
+                    bid.bidder.id === userId && "bg-gold/10",
+                    showLeader && index === 0 && "ring-1 ring-gold/40",
+                    bid.isOptimistic && "opacity-60",
+                  )}
+                >
+                  <div className="grid">
+                    <span className="text-sm font-medium">
+                      {bid.bidder.id === userId ? t("you") : bid.bidder.username}
+                      {bid.isAuto ? (
+                        <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[0.65rem] uppercase text-muted-foreground">
+                          {t("auto")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <time dateTime={bid.createdAt} className="text-xs text-muted-foreground">
+                      {now === null ? "" : format.relativeTime(new Date(bid.createdAt), now)}
+                    </time>
+                  </div>
+                  <div className="grid justify-items-end">
+                    <span className="font-semibold text-gold tabular-nums">{formatMoney(bid.amount)}</span>
+                    {showLeader && index === 0 ? (
+                      <span className="flex items-center gap-1 text-[0.7rem] font-medium text-gold">
+                        <Crown className="size-3" aria-hidden />
+                        {lotStatus === "SOLD" ? t("winner") : t("leader")}
                       </span>
                     ) : null}
-                  </span>
-                  <time dateTime={bid.createdAt} className="text-xs text-muted-foreground">
-                    {now === null ? "" : format.relativeTime(new Date(bid.createdAt), now)}
-                  </time>
-                </div>
-                <div className="grid justify-items-end">
-                  <span className="font-semibold text-gold tabular-nums">{formatMoney(bid.amount)}</span>
-                  {showLeader && index === 0 ? (
-                    <span className="flex items-center gap-1 text-[0.7rem] font-medium text-gold">
-                      <Crown className="size-3" aria-hidden />
-                      {lotStatus === "SOLD" ? t("winner") : t("leader")}
-                    </span>
-                  ) : null}
-                </div>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ol>
-      )}
+                  </div>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ol>
+        )}
+      </div>
 
       {hasNextPage ? (
         <Button variant="ghost" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
