@@ -5,11 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { categoriesQueryOptions, type Category } from "@/entities/category";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
-
-type CategoryTabsProps = {
-  value?: string;
-  onChange: (slug: string | undefined) => void;
-};
+import type { CategoryTabsProps } from "../types/type";
 
 const chipClass = (active: boolean) =>
   cn(

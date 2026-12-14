@@ -1,10 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-type SubmitButtonProps = {
-  pending: boolean;
-  children: React.ReactNode;
-};
+import type { SubmitButtonProps } from "../types/type";
 
 export function SubmitButton({ pending, children }: SubmitButtonProps) {
   return (

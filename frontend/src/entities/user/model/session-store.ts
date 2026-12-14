@@ -1,17 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { AuthResponse, SessionStatus, User } from "./types";
-
-type SessionState = {
-  status: SessionStatus;
-  accessToken: string | null;
-  user: User | null;
-  setSession: (response: AuthResponse) => void;
-  setUser: (user: User) => void;
-  setStatus: (status: SessionStatus) => void;
-  clear: () => void;
-};
+import type { SessionState } from "../types/type";
 
 export const useSessionStore = create<SessionState>()((set) => ({
   status: "idle",

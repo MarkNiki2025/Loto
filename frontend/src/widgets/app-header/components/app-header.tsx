@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth";
 import { LocaleSwitcher } from "@/features/switch-locale";
 import { ThemeToggle } from "@/features/switch-theme";
@@ -14,16 +16,24 @@ export function AppHeader() {
           <span aria-hidden>◈</span>
           LiveBid
         </Link>
-        <MainNav className="hidden md:block" />
+        <Suspense fallback={<Skeleton className="hidden h-8 w-80 md:block" />}>
+          <MainNav className="hidden md:block" />
+        </Suspense>
         <div className="ml-auto flex items-center gap-2">
           <BalanceChip />
           <NotificationBell />
-          <LocaleSwitcher />
+          <Suspense fallback={<Skeleton className="h-8 w-20" />}>
+            <LocaleSwitcher />
+          </Suspense>
           <ThemeToggle />
-          <UserMenu />
+          <Suspense fallback={<Skeleton className="h-8 w-20" />}>
+            <UserMenu />
+          </Suspense>
         </div>
       </div>
-      <MainNav className="overflow-x-auto border-t px-2 py-1 scrollbar:none md:hidden" />
+      <Suspense fallback={null}>
+        <MainNav className="overflow-x-auto border-t px-2 py-1 scrollbar:none md:hidden" />
+      </Suspense>
     </header>
   );
 }

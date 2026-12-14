@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import Script from "next/script";
 import { THEME_SCRIPT } from "@/features/switch-theme";
 import { routing } from "@/i18n/routing";
 import { Providers } from "../_providers/providers";
@@ -52,7 +53,9 @@ export default async function RootLayout({
       style={{ colorScheme: "dark" }}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
       </head>
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider>

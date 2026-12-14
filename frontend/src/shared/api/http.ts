@@ -1,20 +1,6 @@
 import { API_URL } from "@/shared/config/env";
-import {
-  ApiError,
-  NETWORK_ERROR_CODE,
-  UNKNOWN_ERROR_CODE,
-  type ApiErrorDetail,
-} from "./api-error";
-
-type AuthHandlers = {
-  getAccessToken: () => string | null;
-  refreshAccessToken: () => Promise<string | null>;
-};
-
-export type RequestOptions = Omit<RequestInit, "body"> & {
-  body?: unknown;
-  auth?: boolean;
-};
+import { ApiError, NETWORK_ERROR_CODE, UNKNOWN_ERROR_CODE } from "./api-error";
+import type { ApiErrorDetail, AuthHandlers, RequestOptions } from "./types/type";
 
 let authHandlers: AuthHandlers | null = null;
 

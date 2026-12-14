@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { request } from "@/shared/api";
-import type { Category } from "../model/types";
+import type { Category } from "../types/type";
 
 export const categoriesQueryOptions = () =>
   queryOptions({

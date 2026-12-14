@@ -1,2 +1,2 @@
-export type { Category } from "./model/types";
+export type { Category } from "./types/type";
 export { categoriesQueryOptions } from "./api/category-queries";

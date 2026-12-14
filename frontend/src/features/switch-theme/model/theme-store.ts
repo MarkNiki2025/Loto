@@ -3,14 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from "../lib/theme-script";
-
-export type Theme = "light" | "dark" | "system";
-export type ResolvedTheme = "light" | "dark";
-
-type ThemeState = {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-};
+import type { ResolvedTheme, Theme, ThemeState } from "../types/type";
 
 export const useThemeStore = create<ThemeState>()(
   persist(

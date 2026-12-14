@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { CatalogToolbar } from "@/features/catalog-filters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CatalogFeed, CatalogGridSkeleton } from "@/widgets/catalog-feed";
+import { CatalogGridSkeleton } from "@/widgets/catalog-feed";
+import { CatalogView } from "./catalog-view";
 
 function ToolbarSkeleton() {
   return (
@@ -26,8 +26,7 @@ export function CatalogScreen() {
           </>
         }
       >
-        <CatalogToolbar />
-        <CatalogFeed />
+        <CatalogView />
       </Suspense>
     </div>
   );

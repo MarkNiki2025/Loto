@@ -4,14 +4,15 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { CATALOG_SORTS, CATALOG_STATUSES } from "@/entities/lot";
 import { useCatalogParams } from "../lib/use-catalog-params";
+import type { CatalogToolbarProps } from "../types/type";
 import { CategoryTabs } from "./category-tabs";
 import { PriceFilter } from "./price-filter";
 import { SearchInput } from "./search-input";
 import { SelectFilter } from "./select-filter";
 
-export function CatalogToolbar() {
+export function CatalogToolbar({ filters }: CatalogToolbarProps) {
   const t = useTranslations("catalog");
-  const { filters, setFilters } = useCatalogParams();
+  const { setFilters } = useCatalogParams();
 
   const handleSearch = useCallback((q: string | undefined) => setFilters({ q }), [setFilters]);
 

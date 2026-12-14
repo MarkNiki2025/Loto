@@ -63,7 +63,17 @@
     "TOO_MANY_REQUESTS": "Too many attempts. Please wait a bit",
     "AUTH_INVALID_CREDENTIALS": "Invalid email or password",
     "AUTH_EMAIL_OR_USERNAME_TAKEN": "Email or username is already taken",
-    "AUTH_USER_BLOCKED": "Your account is blocked"
+    "AUTH_USER_BLOCKED": "Your account is blocked",
+    "BID_TOO_LOW": "You have been outbid — update the amount",
+    "BID_LOT_NOT_LIVE": "This lot is not accepting bids",
+    "BID_LOT_ENDED": "The auction has already ended",
+    "BID_OWN_LOT": "You cannot bid on your own lot",
+    "BID_IDEMPOTENCY_KEY_REUSED": "This bid has already been sent",
+    "WALLET_INSUFFICIENT_FUNDS": "Not enough funds in your wallet",
+    "AUTH_INSUFFICIENT_ROLE": "You do not have permission for this",
+    "AUTH_MISSING_ACCESS_TOKEN": "Please sign in to continue",
+    "LOT_NOT_FOUND": "Lot not found",
+    "AUTO_BID_NOT_FOUND": "Auto-bid not found"
   },
   "nav": {
     "label": "Main navigation",
@@ -143,6 +153,96 @@
       "SOLD": "Sold",
       "UNSOLD": "Unsold",
       "CANCELLED": "Cancelled"
+    },
+    "metaTitle": "Lot",
+    "back": "Back to catalog",
+    "currentBid": "Current bid",
+    "startPrice": "Starting price",
+    "minStep": "Minimum step",
+    "bidsLabel": "Bids",
+    "seller": "Seller",
+    "category": "Category",
+    "description": "Description",
+    "justNow": "just now",
+    "endsIn": "Ends in",
+    "extensions": "Anti-sniping · {count} of {max}",
+    "coverPlaceholder": "Photos coming soon",
+    "wallet": "Available {available} · frozen {frozen}",
+    "chart": {
+      "title": "Price history",
+      "empty": "The chart appears after a few bids",
+      "price": "Price",
+      "aria": "Price chart for {count, plural, one {# bid} other {# bids}}"
+    },
+    "history": {
+      "title": "Bids",
+      "empty": "No bids yet — yours could be the first",
+      "you": "You",
+      "auto": "auto",
+      "loadMore": "Show more",
+      "leader": "Leader",
+      "winner": "Winner"
+    },
+    "bid": {
+      "yourBid": "Your bid",
+      "submit": "Place bid {amount}",
+      "quickSteps": "Quick raise",
+      "min": "Minimum bid is {amount}",
+      "insufficient": "Not enough funds: {amount} available",
+      "integer": "Enter a whole number",
+      "placed": "Bid {amount} accepted"
+    },
+    "autoBid": {
+      "label": "Auto-bid up to",
+      "submit": "Enable",
+      "update": "Update",
+      "cancel": "Disable",
+      "active": "Active up to {amount}",
+      "hint": "The system will raise your bid by the minimum step until it reaches this amount",
+      "saved": "Auto-bid up to {amount} saved",
+      "cancelled": "Auto-bid disabled",
+      "min": "At least {amount}",
+      "integer": "Enter a whole number"
+    },
+    "access": {
+      "guest": "Sign in to place bids",
+      "login": "Sign in to bid",
+      "owner": "This is your lot — you cannot bid on it",
+      "admin": "Admins cannot place bids",
+      "scheduled": "The auction has not started yet — bidding opens at the start"
+    },
+    "ended": {
+      "sold": "Lot ended",
+      "unsold": "Lot ended without bids",
+      "cancelled": "Lot cancelled",
+      "winner": "Winner: {username} · {amount}"
+    },
+    "connection": {
+      "idle": "Offline",
+      "connecting": "Connecting…",
+      "connected": "Live",
+      "reconnecting": "⚡ Reconnecting…",
+      "offline": "No connection"
+    },
+    "live": {
+      "outbid": "You have been outbid",
+      "outbidBy": "{username} · {amount}",
+      "extended": "Time extended by {minutes} min",
+      "extendedCount": "Anti-sniping · {count} of {max}",
+      "won": "Congratulations! You won the lot",
+      "closed": "Auction ended"
+    },
+    "error": {
+      "title": "Could not load the lot",
+      "description": "Check your connection and try again",
+      "retry": "Retry"
+    },
+    "leader": {
+      "you": "You're leading",
+      "pending": "You're leading · bid is being sent…",
+      "outbid": "You've been outbid",
+      "outbidHint": "{username} is leading — raise your bid to take the lead back",
+      "other": "Leading: {username}"
     }
   },
   "placeholder": {

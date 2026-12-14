@@ -2,13 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";
-
-type SelectFilterProps<T extends string> = {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-};
+import type { SelectFilterProps } from "../types/type";
 
 export function SelectFilter<T extends string>({
   label,

@@ -4,8 +4,8 @@ export type {
   User,
   UserLocale,
   UserRole,
-} from "./model/types";
-export { USER_ROLES } from "./model/types";
+} from "./types/type";
+export { USER_ROLES } from "./constants/user.constants";
 export {
   useCurrentUser,
   useSessionStatus,

@@ -1,5 +1,20 @@
-import { request } from "@/shared/api";
-import type { CatalogFilters, CatalogPage, LotDetails } from "../model/types";
+import { isApiError, request } from "@/shared/api";
+import {
+  AUTO_BID_NOT_FOUND_CODE,
+  BIDS_PAGE_SIZE,
+  IDEMPOTENCY_KEY_HEADER,
+} from "../constants/lot.constants";
+import type {
+  AutoBid,
+  BidsPage,
+  CatalogFilters,
+  CatalogPage,
+  LotDetails,
+  PlaceBidInput,
+  PlaceBidResponse,
+  SetAutoBidInput,
+  SetAutoBidResponse,
+} from "../types/type";
 
 export const CATALOG_PAGE_SIZE = 24;
 
@@ -25,4 +40,43 @@ export function fetchCatalog(
 
 export function fetchLot(id: number, signal?: AbortSignal): Promise<LotDetails> {
   return request<LotDetails>(`/lots/${id}`, { auth: false, signal });
+}
+
+export function fetchBids(
+  lotId: number,
+  cursor: number | null,
+  signal?: AbortSignal,
+): Promise<BidsPage> {
+  const params = new URLSearchParams({ limit: String(BIDS_PAGE_SIZE) });
+  if (cursor !== null) params.set("cursor", String(cursor));
+
+  return request<BidsPage>(`/lots/${lotId}/bids?${params}`, { auth: false, signal });
+}
+
+export function placeBid({ lotId, amount, idempotencyKey }: PlaceBidInput): Promise<PlaceBidResponse> {
+  return request<PlaceBidResponse>(`/lots/${lotId}/bids`, {
+    method: "POST",
+    body: { amount },
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+  });
+}
+
+export async function fetchAutoBid(lotId: number, signal?: AbortSignal): Promise<AutoBid | null> {
+  try {
+    return await request<AutoBid>(`/lots/${lotId}/auto-bid`, { signal });
+  } catch (error) {
+    if (isApiError(error) && error.code === AUTO_BID_NOT_FOUND_CODE) return null;
+    throw error;
+  }
+}
+
+export function setAutoBid({ lotId, maxAmount }: SetAutoBidInput): Promise<SetAutoBidResponse> {
+  return request<SetAutoBidResponse>(`/lots/${lotId}/auto-bid`, {
+    method: "PUT",
+    body: { maxAmount },
+  });
+}
+
+export function cancelAutoBid(lotId: number): Promise<void> {
+  return request<void>(`/lots/${lotId}/auto-bid`, { method: "DELETE" });
 }

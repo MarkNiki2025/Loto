@@ -2,8 +2,9 @@ import { Hammer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
+import type { PlaceholderScreenProps } from "../types/type";
 
-export function PlaceholderScreen({ titleKey }: { titleKey: string }) {
+export function PlaceholderScreen({ titleKey }: PlaceholderScreenProps) {
   const t = useTranslations("placeholder");
   const tNav = useTranslations("nav");
 

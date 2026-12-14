@@ -1,14 +1,6 @@
-import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
+import type { FieldValues, Path } from "react-hook-form";
 import { isApiError, UNKNOWN_ERROR_CODE } from "@/shared/api";
-import type { TranslateWithHas } from "./types";
-
-type ApplyApiErrorOptions<T extends FieldValues> = {
-  error: unknown;
-  fields: readonly Path<T>[];
-  setError: UseFormSetError<T>;
-  tValidation: TranslateWithHas;
-  tErrors: TranslateWithHas;
-};
+import type { ApplyApiErrorOptions, TranslateWithHas } from "../types/type";
 
 const toValues = (params?: Record<string, unknown>) =>
   Object.fromEntries(

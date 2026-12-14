@@ -1,14 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 import { Label } from "./label";
-
-type FieldProps = {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  className?: string;
-  children: React.ReactNode;
-};
+import type { FieldProps } from "../types/type";
 
 export const fieldErrorId = (id: string) => `${id}-error`;
 export const fieldHintId = (id: string) => `${id}-hint`;
