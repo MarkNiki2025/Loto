@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { LotDetailsStep } from "./lot-details-step";
+import { LotPhotosStep } from "./lot-photos-step";
 
 export function SellLotScreen() {
   const t = useTranslations("sellWizard");
@@ -11,6 +12,7 @@ export function SellLotScreen() {
   const [detailsValid, setDetailsValid] = useState(false);
   const [detailsSaved, setDetailsSaved] = useState(false);
   const [draftId, setDraftId] = useState<number | null>(null);
+  const [photosReady, setPhotosReady] = useState(false);
   const steps = [
     t("steps.details"),
     t("steps.photos"),
@@ -66,7 +68,14 @@ export function SellLotScreen() {
             onDraftCreated={setDraftId}
             onSavedChange={setDetailsSaved}
           />
-          {activeStep !== 0 ? (
+          {draftId !== null ? (
+            <LotPhotosStep
+              hidden={activeStep !== 1}
+              lotId={draftId}
+              onReadyChange={setPhotosReady}
+            />
+          ) : null}
+          {activeStep > 1 ? (
             <p className="text-sm text-muted-foreground">{t("comingSoon")}</p>
           ) : null}
         </div>
@@ -85,7 +94,8 @@ export function SellLotScreen() {
             disabled={
               activeStep === steps.length - 1 ||
               (activeStep === 0 &&
-                (!detailsValid || !detailsSaved || draftId === null))
+                (!detailsValid || !detailsSaved || draftId === null)) ||
+              (activeStep === 1 && !photosReady)
             }
             onClick={() => setActiveStep((step) => Math.min(step + 1, steps.length - 1))}
           >

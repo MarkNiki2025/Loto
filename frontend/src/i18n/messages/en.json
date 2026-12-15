@@ -444,6 +444,17 @@
       "saved": "Draft saved",
       "saveFailed": "Could not save draft",
       "retry": "Retry"
+    },
+    "photos": {
+      "hint": "Photos are optional. Add up to 5 JPEG, PNG, or WebP images, up to 5 MB each.",
+      "select": "Choose photos",
+      "cover": "Cover",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "upload": "Upload photos",
+      "uploading": "Uploading…",
+      "invalidFiles": "Choose up to 5 JPEG, PNG, or WebP images, up to 5 MB each"
     }
   }
 }

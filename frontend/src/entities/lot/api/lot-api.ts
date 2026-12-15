@@ -61,6 +61,25 @@ export function updateLot(
   });
 }
 
+export type LotImageUploadResponse = { images: Array<{ id: string }> };
+
+export function uploadLotImages(lotId: number, files: File[]): Promise<LotImageUploadResponse> {
+  const body = new FormData();
+  files.forEach((file) => body.append("files", file));
+  return request<LotImageUploadResponse>(`/lots/${lotId}/images`, { method: "POST", body });
+}
+
+export function reorderLotImages(lotId: number, imageIds: string[]): Promise<{ images: Array<{ id: string; position: number }> }> {
+  return request(`/lots/${lotId}/images/order`, {
+    method: "PATCH",
+    body: { imageIds },
+  });
+}
+
+export function deleteLotImage(lotId: number, imageId: string): Promise<{ id: string }> {
+  return request(`/lots/${lotId}/images/${imageId}`, { method: "DELETE" });
+}
+
 export function fetchBids(
   lotId: number,
   cursor: number | null,
