@@ -28,6 +28,7 @@ export type LotCard = {
   startsAt: string | null;
   endsAt: string | null;
   category: LotCategory | null;
+  images: LotImage[];
 };
 
 export type LotSeller = {
@@ -48,7 +49,6 @@ export type LotDetails = LotCard & {
   createdAt: string;
   updatedAt: string;
   seller: LotSeller;
-  images: LotImage[];
 };
 
 export type LotDraftInput = {

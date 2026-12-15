@@ -19,6 +19,7 @@ export type {
   LotDetails,
   LotEventMessage,
   LotExtendedPayload,
+  LotImage,
   LotSeller,
   LotStatus,
   MinBidSource,
@@ -40,6 +41,7 @@ export {
   autoBidQueryOptions,
   bidsQueryOptions,
   catalogQueryOptions,
+  lotImageQueryOptions,
   lotKeys,
   lotQueryOptions,
 } from "./api/lot-queries";

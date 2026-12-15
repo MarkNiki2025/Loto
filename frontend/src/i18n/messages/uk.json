@@ -233,6 +233,7 @@
     "endsIn": "До кінця",
     "extensions": "Захист від снайпінгу · {count} з {max}",
     "coverPlaceholder": "Фото зʼявляться згодом",
+    "imageLoadError": "Не вдалося завантажити фото",
     "wallet": "Доступно {available} · заморожено {frozen}",
     "chart": {
       "title": "Динаміка ціни",

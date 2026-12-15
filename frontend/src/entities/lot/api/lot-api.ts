@@ -60,6 +60,19 @@ export function fetchPrivateLotImage(
   });
 }
 
+export function fetchPublicLotImage(
+  imageId: string,
+  type: "thumbnail" | "original",
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return requestBlob("/uploads/public-image", {
+    method: "POST",
+    body: { id: imageId, type },
+    auth: false,
+    signal,
+  });
+}
+
 export function createLot(input: CreateLotInput): Promise<Pick<LotDetails, "id">> {
   return request<Pick<LotDetails, "id">>("/lots", {
     method: "POST",

@@ -6,6 +6,7 @@ import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
 import { cn } from "@/shared/lib/utils";
 import { getLotGradient, type LotCardData } from "@/entities/lot";
 import type { LotCardProps } from "../type";
+import { LotPhoto } from "./lot-photo";
 import { LotStatusBadge } from "./lot-status-badge";
 import { LotTimer } from "./lot-timer";
 
@@ -31,10 +32,17 @@ export function LotCard({ lot, onIntent }: LotCardProps) {
     >
       <div
         className={cn(
-          "relative aspect-16/7 bg-linear-to-br transition-transform duration-500 motion-safe:group-hover:scale-[1.02]",
+          "relative aspect-16/7 overflow-hidden bg-linear-to-br transition-transform duration-500 motion-safe:group-hover:scale-[1.02]",
           getLotGradient(lot.id),
         )}
       >
+        {lot.images[0] ? (
+          <LotPhoto
+            imageId={lot.images[0].id}
+            alt={lot.title}
+            className="object-cover"
+          />
+        ) : null}
         <div className="absolute top-3 left-3">
           <LotStatusBadge status={lot.status} />
         </div>

@@ -233,6 +233,7 @@
     "endsIn": "Ends in",
     "extensions": "Anti-sniping · {count} of {max}",
     "coverPlaceholder": "Photos coming soon",
+    "imageLoadError": "Could not load photo",
     "wallet": "Available {available} · frozen {frozen}",
     "chart": {
       "title": "Price history",
