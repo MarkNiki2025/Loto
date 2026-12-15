@@ -86,7 +86,7 @@ export function LotPhotosStep({
   const removeQueuedPhoto = (photo: QueuedPhoto) => {
     setQueue((current) => current.filter(({ key }) => key !== photo.key));
     releasePreview(photo.previewUrl);
-    if (queue.length === 1) onReadyChange(true);
+    if (queue.length === 1) onReadyChange(photos.length > 0);
   };
 
   const uploadQueuedPhotos = async () => {
@@ -110,7 +110,7 @@ export function LotPhotosStep({
         })),
       ]);
       setQueue([]);
-      onReadyChange(true);
+      onReadyChange(images.length > 0 || photos.length > 0);
     } catch (uploadError) {
       setError(errorMessage(uploadError));
     } finally {
@@ -123,15 +123,17 @@ export function LotPhotosStep({
     setBusy(true);
     setError(null);
     onReadyChange(false);
+    let deleted = false;
     try {
       await deleteLotImage(lotId, photo.id);
       setPhotos((current) => current.filter(({ id }) => id !== photo.id));
       releasePreview(photo.previewUrl);
+      deleted = true;
     } catch (deleteError) {
       setError(errorMessage(deleteError));
     } finally {
       setBusy(false);
-      onReadyChange(queue.length === 0);
+      onReadyChange(queue.length === 0 && photos.length - Number(deleted) > 0);
     }
   };
 
@@ -155,7 +157,7 @@ export function LotPhotosStep({
       setError(errorMessage(reorderError));
     } finally {
       setBusy(false);
-      onReadyChange(queue.length === 0);
+      onReadyChange(queue.length === 0 && photos.length > 0);
     }
   };
 

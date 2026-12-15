@@ -475,7 +475,6 @@
       "schedule": "Price and time",
       "review": "Review"
     },
-    "comingSoon": "Content for this step will be added next.",
     "back": "Back",
     "next": "Next",
     "details": {
@@ -496,7 +495,7 @@
       "retry": "Retry"
     },
     "photos": {
-      "hint": "Photos are optional. Add up to 5 JPEG, PNG, or WebP images, up to 5 MB each.",
+      "hint": "Upload at least one photo. Add up to 5 JPEG, PNG, or WebP images, up to 5 MB each.",
       "select": "Choose photos",
       "cover": "Cover",
       "moveUp": "Move up",
@@ -505,6 +504,48 @@
       "upload": "Upload photos",
       "uploading": "Uploading…",
       "invalidFiles": "Choose up to 5 JPEG, PNG, or WebP images, up to 5 MB each"
+    },
+    "schedule": {
+      "startPrice": "Starting price (UAH)",
+      "minStep": "Minimum bid increment (UAH)",
+      "currencyHint": "Enter amounts in whole hryvnias",
+      "minStepHint": "The minimum increase for the next bid",
+      "required": "This field is required",
+      "priceRange": "Enter a whole number from 1 to {max}",
+      "startMode": "Auction start",
+      "startNow": "Start now",
+      "scheduleStart": "Schedule start",
+      "startsAt": "Start date and time",
+      "localTime": "Uses your device's local time zone",
+      "duration": "Duration (hours)",
+      "durationHint": "From 1 to {max} hours; defaults to {defaultHours}",
+      "durationRange": "Enter a whole number of hours from 1 to {max}",
+      "startInPast": "Start date and time must be in the future",
+      "notSaved": "Complete all fields to save",
+      "saving": "Saving price and time…",
+      "saved": "Price and time saved",
+      "saveFailed": "Could not save price and time",
+      "retry": "Retry"
+    },
+    "review": {
+      "title": "Review the lot before submission",
+      "category": "Category",
+      "description": "Description",
+      "startPrice": "Starting price",
+      "minStep": "Minimum bid increment",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "photos": "Photos",
+      "noDescription": "No description provided",
+      "noPhotos": "No photos uploaded yet",
+      "loading": "Loading lot…",
+      "loadError": "Could not load the lot for review",
+      "submit": "Submit for moderation",
+      "submitting": "Submitting…",
+      "submitError": "Could not submit the lot for moderation",
+      "submitted": "The lot was submitted for moderation",
+      "submittedHint": "After moderator approval, the lot will appear in the catalog according to its schedule.",
+      "retry": "Retry"
     }
   }
 }
