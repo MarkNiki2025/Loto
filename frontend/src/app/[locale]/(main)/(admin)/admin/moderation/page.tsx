@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PlaceholderScreen } from "@/screens/placeholder";
+import { ModerationScreen } from "@/screens/moderation";
+
+export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
@@ -8,5 +10,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ModerationPage() {
-  return <PlaceholderScreen titleKey="moderation" />;
+  return <ModerationScreen />;
 }
