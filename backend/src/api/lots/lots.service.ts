@@ -23,6 +23,7 @@ import type { CatalogPageDto, LotCardDto } from './dto/catalog-response.dto.js';
 import type { CreateLotDto } from './dto/create-lot.dto.js';
 import type { LotResponseDto } from './dto/lot-response.dto.js';
 import type { UpdateLotDto } from './dto/update-lot.dto.js';
+import type { LotImageResponseDto } from '../uploads/dto/lot-image-response.dto.js';
 import type {
   CatalogCursor,
   CatalogSortField,
@@ -48,6 +49,10 @@ export const LOT_SELECT = {
   updatedAt: true,
   seller: { select: { id: true, username: true } },
   category: { select: { id: true, slug: true, nameUk: true, nameEn: true } },
+  images: {
+    orderBy: { position: 'asc' },
+    select: { id: true, position: true },
+  },
 } satisfies Prisma.LotSelect;
 
 const LOT_CARD_SELECT = {
@@ -60,10 +65,27 @@ const LOT_CARD_SELECT = {
   startsAt: true,
   endsAt: true,
   category: { select: { id: true, slug: true, nameUk: true, nameEn: true } },
+  images: {
+    orderBy: { position: 'asc' },
+    take: 1,
+    select: { id: true, position: true },
+  },
 } satisfies Prisma.LotSelect;
 
 const NULLABLE_SORT_FIELDS: readonly CatalogSortField[] = ['currentPrice', 'endsAt'];
 const DATE_SORT_FIELDS: readonly CatalogSortField[] = ['endsAt', 'createdAt'];
+
+const withImageIds = <
+  T extends { images: Array<{ id: string; position: number }> },
+>(
+  lot: T,
+): Omit<T, 'images'> & { images: LotImageResponseDto[] } =>
+  Object.assign({}, lot, {
+    images: lot.images.map((image) => ({
+      id: image.id,
+      position: image.position,
+    })),
+  });
 
 @Injectable()
 export class LotsService {
@@ -75,10 +97,11 @@ export class LotsService {
   async create(sellerId: string, dto: CreateLotDto): Promise<LotResponseDto> {
     await this.assertCategoryExists(dto.categoryId);
 
-    return this.prisma.lot.create({
+    const lot = await this.prisma.lot.create({
       data: { ...dto, sellerId, status: LotStatus.DRAFT },
       select: LOT_SELECT,
     });
+    return withImageIds(lot);
   }
 
   async update(
@@ -116,7 +139,7 @@ export class LotsService {
       throw this.lotNotFound();
     }
 
-    return lot;
+    return withImageIds(lot);
   }
 
   async findCatalog(query: CatalogQueryDto): Promise<CatalogPageDto> {
@@ -174,17 +197,18 @@ export class LotsService {
         ? encodeCursor({ sort: query.sort, value: this.toCursorValue(last[field]), id: last.id })
         : null;
 
-    const items: LotCardDto[] = page.map(({ createdAt: _createdAt, ...card }) => card);
+    const items: LotCardDto[] = page.map(({ createdAt: _createdAt, ...card }) => withImageIds(card));
 
     return { items, nextCursor };
   }
 
-  findMine(sellerId: string): Promise<LotResponseDto[]> {
-    return this.prisma.lot.findMany({
+  async findMine(sellerId: string): Promise<LotResponseDto[]> {
+    const lots = await this.prisma.lot.findMany({
       where: { sellerId },
       orderBy: { updatedAt: 'desc' },
       select: LOT_SELECT,
     });
+    return lots.map(withImageIds);
   }
 
   async findOwnedLot(sellerId: string, lotId: number): Promise<LotResponseDto> {
@@ -199,12 +223,13 @@ export class LotsService {
     return lot;
   }
 
-  findByStatus(status: LotStatus): Promise<LotResponseDto[]> {
-    return this.prisma.lot.findMany({
+  async findByStatus(status: LotStatus): Promise<LotResponseDto[]> {
+    const lots = await this.prisma.lot.findMany({
       where: { status },
       orderBy: { updatedAt: 'asc' },
       select: LOT_SELECT,
     });
+    return lots.map(withImageIds);
   }
 
   async submit(sellerId: string, lotId: number): Promise<LotResponseDto> {
@@ -272,7 +297,7 @@ export class LotsService {
       throw this.lotNotFound();
     }
 
-    return lot;
+    return withImageIds(lot);
   }
 
   async transition(

@@ -1,4 +1,5 @@
 import type { LotStatus } from '../../../generated/prisma/client.js';
+import type { LotImageResponseDto } from '../../uploads/dto/lot-image-response.dto.js';
 
 export class LotSellerDto {
   id: string;
@@ -29,4 +30,5 @@ export class LotResponseDto {
   updatedAt: Date;
   seller: LotSellerDto;
   category: LotCategoryDto | null;
+  images: LotImageResponseDto[];
 }
