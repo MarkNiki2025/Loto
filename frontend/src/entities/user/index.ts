@@ -12,4 +12,9 @@ export {
   useSessionStore,
 } from "./model/session-store";
 export { useSessionBootstrap } from "./model/use-session-bootstrap";
-export { logout, refreshSession, updateUserLocale } from "./api/session-api";
+export {
+  becomeSeller,
+  logout,
+  refreshSession,
+  updateUserLocale,
+} from "./api/session-api";

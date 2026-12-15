@@ -80,6 +80,13 @@
     "catalog": "Catalog",
     "myBids": "My bids",
     "sell": "Sell",
+    "sellerUpgrade": {
+      "title": "Become a seller?",
+      "description": "After confirming, you will be able to create your own lots.",
+      "cancel": "Not now",
+      "confirm": "Yes, become a seller",
+      "pending": "Updating your account…"
+    },
     "wallet": "Wallet",
     "notifications": "Notifications",
     "moderation": "Moderation"
