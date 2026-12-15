@@ -33,7 +33,7 @@ function MyBidsGridSkeleton() {
   );
 }
 
-export function tMyBidsScreen() {
+export function MyBidsScreen() {
   const t = useTranslations("myBids");
   const [filter, setFilter] = useState<MyBidsFilter>("active");
   const {
