@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { myBidsQueryOptions, type MyBidsFilter } from "@/features/my-bids";
 import { cn } from "@/shared/lib/utils";
-import { MyBidCard } from "./my-bid-card";
+import { MyBidCard } from "./components/my-bid-card";
 
 const MY_BIDS_GRID_CLASS =
   "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
@@ -33,7 +33,7 @@ function MyBidsGridSkeleton() {
   );
 }
 
-export function MyBidsScreen() {
+export function tMyBidsScreen() {
   const t = useTranslations("myBids");
   const [filter, setFilter] = useState<MyBidsFilter>("active");
   const {

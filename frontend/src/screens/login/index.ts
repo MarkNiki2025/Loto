@@ -1,1 +1,1 @@
-export { LoginScreen } from "./components/login-screen";
+export { LoginScreen } from "./login-screen";

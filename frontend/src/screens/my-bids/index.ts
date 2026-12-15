@@ -1,1 +1,1 @@
-export { MyBidsScreen } from "./components/my-bids-screen";
+export { MyBidsScreen } from "./my-bids-screen";

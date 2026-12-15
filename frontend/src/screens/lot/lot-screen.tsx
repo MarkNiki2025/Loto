@@ -7,16 +7,16 @@ import { Button } from "@/components/ui/button";
 import { lotQueryOptions } from "@/entities/lot";
 import { useLiveLot } from "@/features/live-lot";
 import { isApiError } from "@/shared/api";
-import { useLotId } from "../hooks/use-lot-id";
-import { BidHistory } from "./bid-history";
-import { BidPanel } from "./bid-panel";
-import { LotCover } from "./lot-cover";
-import { LotDescription } from "./lot-description";
-import { LotHeader } from "./lot-header";
-import { LotScreenSkeleton } from "./lot-screen-skeleton";
-import { MobileBidBar } from "./mobile-bid-bar";
-import { PriceChart } from "./price-chart";
-import { PricePanel } from "./price-panel";
+import { useLotId } from "./hooks/use-lot-id";
+import { BidHistory } from "./components/bid-history";
+import { BidPanel } from "./components/bid-panel";
+import { LotCover } from "./components/lot-cover";
+import { LotDescription } from "./components/lot-description";
+import { LotHeader } from "./components/lot-header";
+import { LotScreenSkeleton } from "./components/lot-screen-skeleton";
+import { MobileBidBar } from "./components/mobile-bid-bar";
+import { PriceChart } from "./components/price-chart";
+import { PricePanel } from "./components/price-panel";
 
 export function LotScreen() {
   const t = useTranslations("lot.error");

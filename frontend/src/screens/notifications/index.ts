@@ -1,1 +1,1 @@
-export { NotificationsScreen } from "./components/notifications-screen";
+export { NotificationsScreen } from "./notifications-screen";

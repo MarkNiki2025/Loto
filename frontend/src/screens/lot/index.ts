@@ -1,2 +1,2 @@
-export { LotScreen } from "./components/lot-screen";
+export { LotScreen } from "./lot-screen";
 export { LotScreenSkeleton } from "./components/lot-screen-skeleton";
