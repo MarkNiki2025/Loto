@@ -1,6 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 import { Label } from "./label";
-import type { FieldProps } from "../types/type";
+import type { FieldProps } from "../type";
 
 export const fieldErrorId = (id: string) => `${id}-error`;
 export const fieldHintId = (id: string) => `${id}-hint`;
