@@ -45,6 +45,20 @@ export type LotDetails = LotCard & {
   seller: LotSeller;
 };
 
+export type LotDraftInput = {
+  title?: string;
+  description?: string;
+  categoryId?: number;
+  startPrice?: number;
+  minStep?: number;
+  startsAt?: string;
+  endsAt?: string;
+};
+
+export type CreateLotInput = LotDraftInput & {
+  title: string;
+};
+
 export type CatalogPage = {
   items: LotCard[];
   nextCursor: string | null;

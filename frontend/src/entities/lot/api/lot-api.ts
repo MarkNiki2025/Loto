@@ -9,7 +9,9 @@ import type {
   BidsPage,
   CatalogFilters,
   CatalogPage,
+  CreateLotInput,
   LotDetails,
+  LotDraftInput,
   PlaceBidInput,
   PlaceBidResponse,
   SetAutoBidInput,
@@ -40,6 +42,23 @@ export function fetchCatalog(
 
 export function fetchLot(id: number, signal?: AbortSignal): Promise<LotDetails> {
   return request<LotDetails>(`/lots/${id}`, { auth: false, signal });
+}
+
+export function createLot(input: CreateLotInput): Promise<Pick<LotDetails, "id">> {
+  return request<Pick<LotDetails, "id">>("/lots", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function updateLot(
+  lotId: number,
+  input: LotDraftInput,
+): Promise<Pick<LotDetails, "id">> {
+  return request<Pick<LotDetails, "id">>(`/lots/${lotId}`, {
+    method: "PATCH",
+    body: input,
+  });
 }
 
 export function fetchBids(

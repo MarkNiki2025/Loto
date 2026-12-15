@@ -1,4 +1,4 @@
-export { configureAuth, request } from "./http";
+export { configureAuth, request, requestBlob } from "./http";
 export {
   ApiError,
   isApiError,

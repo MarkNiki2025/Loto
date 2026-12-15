@@ -26,6 +26,24 @@ export async function request<T>(
   return parse<T>(response);
 }
 
+export async function requestBlob(
+  path: string,
+  options: RequestOptions = {},
+): Promise<Blob> {
+  const { auth: useAuth = true, ...init } = options;
+  const token = useAuth ? (authHandlers?.getAccessToken() ?? null) : null;
+  const response = await send(path, init, token);
+
+  if (response.status === 401 && useAuth && authHandlers) {
+    const freshToken = await authHandlers.refreshAccessToken();
+    if (freshToken) {
+      return parseBlob(await send(path, init, freshToken));
+    }
+  }
+
+  return parseBlob(response);
+}
+
 async function send(
   path: string,
   { body, headers, ...init }: Omit<RequestOptions, "auth">,
@@ -70,6 +88,15 @@ async function parse<T>(response: Response): Promise<T> {
   }
 
   return data as T;
+}
+
+async function parseBlob(response: Response): Promise<Blob> {
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+    throw toApiError(response, data);
+  }
+
+  return response.blob();
 }
 
 function toApiError(response: Response, data: unknown): ApiError {

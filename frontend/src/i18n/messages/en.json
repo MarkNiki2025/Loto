@@ -407,5 +407,36 @@
   "placeholder": {
     "description": "This section is coming soon",
     "backToCatalog": "Back to catalog"
+  },
+  "sellWizard": {
+    "title": "Create a lot",
+    "stepsLabel": "Lot creation steps",
+    "stepCount": "Step {current} of {total}",
+    "steps": {
+      "details": "Details",
+      "photos": "Photos",
+      "schedule": "Price and time",
+      "review": "Review"
+    },
+    "comingSoon": "Content for this step will be added next.",
+    "back": "Back",
+    "next": "Next",
+    "details": {
+      "title": "Title",
+      "titleMin": "Title must have at least {min} characters",
+      "titleMax": "Title must have at most {max} characters",
+      "description": "Description",
+      "descriptionHint": "Up to 5000 characters",
+      "descriptionMax": "Description must have at most {max} characters",
+      "category": "Category",
+      "categoryRequired": "Choose a category to continue",
+      "chooseCategory": "Choose a category",
+      "categoriesFailed": "Could not load categories",
+      "notSaved": "Draft has not been created yet",
+      "saving": "Saving draft…",
+      "saved": "Draft saved",
+      "saveFailed": "Could not save draft",
+      "retry": "Retry"
+    }
   }
 }

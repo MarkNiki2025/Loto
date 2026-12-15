@@ -407,5 +407,36 @@
   "placeholder": {
     "description": "Цей розділ зʼявиться найближчим часом",
     "backToCatalog": "До каталогу"
+  },
+  "sellWizard": {
+    "title": "Створення лота",
+    "stepsLabel": "Кроки створення лота",
+    "stepCount": "Крок {current} з {total}",
+    "steps": {
+      "details": "Деталі",
+      "photos": "Фото",
+      "schedule": "Ціна й час",
+      "review": "Перегляд"
+    },
+    "comingSoon": "Вміст цього кроку буде додано далі.",
+    "back": "Назад",
+    "next": "Далі",
+    "details": {
+      "title": "Назва",
+      "titleMin": "Назва має містити щонайменше {min} символи",
+      "titleMax": "Назва має містити не більше {max} символів",
+      "description": "Опис",
+      "descriptionHint": "До 5000 символів",
+      "descriptionMax": "Опис має містити не більше {max} символів",
+      "category": "Категорія",
+      "categoryRequired": "Оберіть категорію, щоб продовжити",
+      "chooseCategory": "Оберіть категорію",
+      "categoriesFailed": "Не вдалося завантажити категорії",
+      "notSaved": "Чернетку ще не створено",
+      "saving": "Збереження чернетки…",
+      "saved": "Чернетку збережено",
+      "saveFailed": "Не вдалося зберегти чернетку",
+      "retry": "Повторити"
+    }
   }
 }
