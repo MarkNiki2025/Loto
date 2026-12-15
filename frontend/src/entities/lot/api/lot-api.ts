@@ -71,6 +71,21 @@ export function submitLot(lotId: number): Promise<LotDetails> {
   return request<LotDetails>(`/lots/${lotId}/submit`, { method: "POST" });
 }
 
+export function fetchModerationQueue(): Promise<LotDetails[]> {
+  return request<LotDetails[]>("/admin/lots/moderation");
+}
+
+export function approveLot(lotId: number): Promise<LotDetails> {
+  return request<LotDetails>(`/admin/lots/${lotId}/approve`, { method: "POST" });
+}
+
+export function rejectLot(lotId: number, reason: string): Promise<LotDetails> {
+  return request<LotDetails>(`/admin/lots/${lotId}/reject`, {
+    method: "POST",
+    body: { reason },
+  });
+}
+
 export function updateLot(
   lotId: number,
   input: LotDraftInput,
