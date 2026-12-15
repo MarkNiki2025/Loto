@@ -411,6 +411,56 @@
     "loadingMore": "Loading…",
     "end": "You've reached the end of your notifications"
   },
+  "walletPage": {
+    "title": "Wallet",
+    "description": "Balance, frozen funds, and transaction history",
+    "balance": "Balance",
+    "frozen": "Frozen",
+    "available": "Available",
+    "activity": "Transactions",
+    "noLot": "—",
+    "unavailable": "The wallet is unavailable for this account.",
+    "columns": {
+      "date": "Date",
+      "event": "Event",
+      "lot": "Lot",
+      "amount": "Amount"
+    },
+    "types": {
+      "deposit": "Deposit",
+      "freeze": "Frozen",
+      "unfreeze": "Unfrozen",
+      "charge": "Charged",
+      "payout": "Payout"
+    },
+    "transactions": {
+      "emptyTitle": "No transactions yet",
+      "emptyDescription": "Deposits and bid related wallet activity will appear here.",
+      "error": "Could not load transaction history.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…"
+    },
+    "error": {
+      "title": "Could not load your wallet",
+      "description": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "deposit": {
+      "open": "Add funds",
+      "title": "Add funds to wallet",
+      "description": "This demo top-up will be added to your balance immediately.",
+      "quickAmounts": "Quick amounts",
+      "amountLabel": "Amount, UAH",
+      "limit": "Enter a whole amount from 1 to {max}.",
+      "invalidAmount": "Enter a whole amount in hryvnias.",
+      "amountRange": "Amount must be between 1 and {max}.",
+      "cancel": "Cancel",
+      "submit": "Add funds",
+      "pending": "Adding funds…",
+      "success": "Funds have been added to your balance.",
+      "failed": "Could not add funds. Please try again."
+    }
+  },
   "placeholder": {
     "description": "This section is coming soon",
     "backToCatalog": "Back to catalog"

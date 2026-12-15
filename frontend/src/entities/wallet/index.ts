@@ -1,2 +1,14 @@
-export type { Wallet } from "./types/type";
-export { useWalletQuery, walletKeys, walletQueryOptions } from "./api/wallet-queries";
+export type {
+  Wallet,
+  WalletTransaction,
+  WalletTransactionType,
+  WalletTransactionsPage,
+} from "./types/type";
+export {
+  useWalletDeposit,
+  useWalletQuery,
+  useWalletTransactionsQuery,
+  walletKeys,
+  walletQueryOptions,
+  walletTransactionsQueryOptions,
+} from "./api/wallet-queries";
