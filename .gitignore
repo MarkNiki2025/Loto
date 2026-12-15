@@ -6,4 +6,5 @@ coverage/
 *.tsbuildinfo
 c.txt
 backend/src/generated/
-backend/uploads/
+backend/uploads/*
+!backend/uploads/.gitkeep

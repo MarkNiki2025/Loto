@@ -35,6 +35,11 @@ export type LotSeller = {
   username: string;
 };
 
+export type LotImage = {
+  id: string;
+  position: number;
+};
+
 export type LotDetails = LotCard & {
   description: string;
   minStep: number | null;
@@ -43,6 +48,21 @@ export type LotDetails = LotCard & {
   createdAt: string;
   updatedAt: string;
   seller: LotSeller;
+  images: LotImage[];
+};
+
+export type LotDraftInput = {
+  title?: string;
+  description?: string;
+  categoryId?: number;
+  startPrice?: number;
+  minStep?: number;
+  startsAt?: string;
+  endsAt?: string;
+};
+
+export type CreateLotInput = LotDraftInput & {
+  title: string;
 };
 
 export type CatalogPage = {

@@ -9,4 +9,4 @@ export type {
   LotCardProps,
   LotStatusBadgeProps,
   LotTimerProps,
-} from "./types/type";
+} from "./type";

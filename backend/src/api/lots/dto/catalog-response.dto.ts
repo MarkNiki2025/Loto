@@ -1,5 +1,6 @@
 import type { LotStatus } from '../../../generated/prisma/client.js';
 import { LotCategoryDto } from './lot-response.dto.js';
+import type { LotImageResponseDto } from '../../uploads/dto/lot-image-response.dto.js';
 
 export class LotCardDto {
   id: number;
@@ -11,6 +12,7 @@ export class LotCardDto {
   startsAt: Date | null;
   endsAt: Date | null;
   category: LotCategoryDto | null;
+  images: LotImageResponseDto[];
 }
 
 export class CatalogPageDto {

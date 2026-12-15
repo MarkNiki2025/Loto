@@ -37,6 +37,9 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -52,7 +55,7 @@ services:
     ports:
       - "4000:4000"
     volumes:
-      - uploads:/app/uploads
+      - ./backend/uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,4 +79,3 @@ services:
 volumes:
   pgdata:
   redisdata:
-  uploads:

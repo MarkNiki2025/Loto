@@ -1,1 +1,1 @@
-export { PlaceholderScreen } from "./components/placeholder-screen";
+export { PlaceholderScreen } from "./placeholder-screen";

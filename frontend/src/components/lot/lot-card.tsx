@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useFormatMoney } from "@/shared/lib/hooks/use-format-money";
 import { cn } from "@/shared/lib/utils";
 import { getLotGradient, type LotCardData } from "@/entities/lot";
-import type { LotCardProps } from "../types/type";
+import type { LotCardProps } from "../type";
 import { LotStatusBadge } from "./lot-status-badge";
 import { LotTimer } from "./lot-timer";
 

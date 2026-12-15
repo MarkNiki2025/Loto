@@ -47,3 +47,11 @@ export async function updateUserLocale(locale: UserLocale): Promise<User> {
   useSessionStore.getState().setUser(user);
   return user;
 }
+
+export async function becomeSeller(): Promise<User> {
+  const user = await request<User>("/users/me/become-seller", {
+    method: "POST",
+  });
+  useSessionStore.getState().setUser(user);
+  return user;
+}

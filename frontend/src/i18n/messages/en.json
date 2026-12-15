@@ -80,6 +80,13 @@
     "catalog": "Catalog",
     "myBids": "My bids",
     "sell": "Sell",
+    "sellerUpgrade": {
+      "title": "Become a seller?",
+      "description": "After confirming, you will be able to create your own lots.",
+      "cancel": "Not now",
+      "confirm": "Yes, become a seller",
+      "pending": "Updating your account…"
+    },
     "wallet": "Wallet",
     "notifications": "Notifications",
     "moderation": "Moderation"
@@ -404,8 +411,141 @@
     "loadingMore": "Loading…",
     "end": "You've reached the end of your notifications"
   },
+  "walletPage": {
+    "title": "Wallet",
+    "description": "Balance, frozen funds, and transaction history",
+    "balance": "Balance",
+    "frozen": "Frozen",
+    "available": "Available",
+    "activity": "Transactions",
+    "noLot": "—",
+    "unavailable": "The wallet is unavailable for this account.",
+    "columns": {
+      "date": "Date",
+      "event": "Event",
+      "lot": "Lot",
+      "amount": "Amount"
+    },
+    "types": {
+      "deposit": "Deposit",
+      "freeze": "Frozen",
+      "unfreeze": "Unfrozen",
+      "charge": "Charged",
+      "payout": "Payout"
+    },
+    "transactions": {
+      "emptyTitle": "No transactions yet",
+      "emptyDescription": "Deposits and bid related wallet activity will appear here.",
+      "error": "Could not load transaction history.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…"
+    },
+    "error": {
+      "title": "Could not load your wallet",
+      "description": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "deposit": {
+      "open": "Add funds",
+      "title": "Add funds to wallet",
+      "description": "This demo top-up will be added to your balance immediately.",
+      "quickAmounts": "Quick amounts",
+      "amountLabel": "Amount, UAH",
+      "limit": "Enter a whole amount from 1 to {max}.",
+      "invalidAmount": "Enter a whole amount in hryvnias.",
+      "amountRange": "Amount must be between 1 and {max}.",
+      "cancel": "Cancel",
+      "submit": "Add funds",
+      "pending": "Adding funds…",
+      "success": "Funds have been added to your balance.",
+      "failed": "Could not add funds. Please try again."
+    }
+  },
   "placeholder": {
     "description": "This section is coming soon",
     "backToCatalog": "Back to catalog"
+  },
+  "sellWizard": {
+    "title": "Create a lot",
+    "stepsLabel": "Lot creation steps",
+    "stepCount": "Step {current} of {total}",
+    "steps": {
+      "details": "Details",
+      "photos": "Photos",
+      "schedule": "Price and time",
+      "review": "Review"
+    },
+    "back": "Back",
+    "next": "Next",
+    "details": {
+      "title": "Title",
+      "titleMin": "Title must have at least {min} characters",
+      "titleMax": "Title must have at most {max} characters",
+      "description": "Description",
+      "descriptionHint": "Up to 5000 characters",
+      "descriptionMax": "Description must have at most {max} characters",
+      "category": "Category",
+      "categoryRequired": "Choose a category to continue",
+      "chooseCategory": "Choose a category",
+      "categoriesFailed": "Could not load categories",
+      "notSaved": "Draft has not been created yet",
+      "saving": "Saving draft…",
+      "saved": "Draft saved",
+      "saveFailed": "Could not save draft",
+      "retry": "Retry"
+    },
+    "photos": {
+      "hint": "Upload at least one photo. Add up to 5 JPEG, PNG, or WebP images, up to 5 MB each.",
+      "select": "Choose photos",
+      "cover": "Cover",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "upload": "Upload photos",
+      "uploading": "Uploading…",
+      "invalidFiles": "Choose up to 5 JPEG, PNG, or WebP images, up to 5 MB each"
+    },
+    "schedule": {
+      "startPrice": "Starting price (UAH)",
+      "minStep": "Minimum bid increment (UAH)",
+      "currencyHint": "Enter amounts in whole hryvnias",
+      "minStepHint": "The minimum increase for the next bid",
+      "required": "This field is required",
+      "priceRange": "Enter a whole number from 1 to {max}",
+      "startMode": "Auction start",
+      "startNow": "Start now",
+      "scheduleStart": "Schedule start",
+      "startsAt": "Start date and time",
+      "localTime": "Uses your device's local time zone",
+      "duration": "Duration (hours)",
+      "durationHint": "From 1 to {max} hours; defaults to {defaultHours}",
+      "durationRange": "Enter a whole number of hours from 1 to {max}",
+      "startInPast": "Start date and time must be in the future",
+      "notSaved": "Complete all fields to save",
+      "saving": "Saving price and time…",
+      "saved": "Price and time saved",
+      "saveFailed": "Could not save price and time",
+      "retry": "Retry"
+    },
+    "review": {
+      "title": "Review the lot before submission",
+      "category": "Category",
+      "description": "Description",
+      "startPrice": "Starting price",
+      "minStep": "Minimum bid increment",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "photos": "Photos",
+      "noDescription": "No description provided",
+      "noPhotos": "No photos uploaded yet",
+      "loading": "Loading lot…",
+      "loadError": "Could not load the lot for review",
+      "submit": "Submit for moderation",
+      "submitting": "Submitting…",
+      "submitError": "Could not submit the lot for moderation",
+      "submitted": "The lot was submitted for moderation",
+      "submittedHint": "After moderator approval, the lot will appear in the catalog according to its schedule.",
+      "retry": "Retry"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { isApiError, request } from "@/shared/api";
+import { isApiError, request, requestBlob } from "@/shared/api";
 import {
   AUTO_BID_NOT_FOUND_CODE,
   BIDS_PAGE_SIZE,
@@ -9,7 +9,9 @@ import type {
   BidsPage,
   CatalogFilters,
   CatalogPage,
+  CreateLotInput,
   LotDetails,
+  LotDraftInput,
   PlaceBidInput,
   PlaceBidResponse,
   SetAutoBidInput,
@@ -40,6 +42,62 @@ export function fetchCatalog(
 
 export function fetchLot(id: number, signal?: AbortSignal): Promise<LotDetails> {
   return request<LotDetails>(`/lots/${id}`, { auth: false, signal });
+}
+
+export function fetchOwnedLot(id: number, signal?: AbortSignal): Promise<LotDetails> {
+  return request<LotDetails>(`/lots/my/${id}`, { signal });
+}
+
+export function fetchPrivateLotImage(
+  imageId: string,
+  type: "thumbnail" | "original",
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return requestBlob("/uploads/private-image", {
+    method: "POST",
+    body: { id: imageId, type },
+    signal,
+  });
+}
+
+export function createLot(input: CreateLotInput): Promise<Pick<LotDetails, "id">> {
+  return request<Pick<LotDetails, "id">>("/lots", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function submitLot(lotId: number): Promise<LotDetails> {
+  return request<LotDetails>(`/lots/${lotId}/submit`, { method: "POST" });
+}
+
+export function updateLot(
+  lotId: number,
+  input: LotDraftInput,
+): Promise<Pick<LotDetails, "id">> {
+  return request<Pick<LotDetails, "id">>(`/lots/${lotId}`, {
+    method: "PATCH",
+    body: input,
+  });
+}
+
+export type LotImageUploadResponse = { images: Array<{ id: string }> };
+
+export function uploadLotImages(lotId: number, files: File[]): Promise<LotImageUploadResponse> {
+  const body = new FormData();
+  files.forEach((file) => body.append("files", file));
+  return request<LotImageUploadResponse>(`/lots/${lotId}/images`, { method: "POST", body });
+}
+
+export function reorderLotImages(lotId: number, imageIds: string[]): Promise<{ images: Array<{ id: string; position: number }> }> {
+  return request(`/lots/${lotId}/images/order`, {
+    method: "PATCH",
+    body: { imageIds },
+  });
+}
+
+export function deleteLotImage(lotId: number, imageId: string): Promise<{ id: string }> {
+  return request(`/lots/${lotId}/images/${imageId}`, { method: "DELETE" });
 }
 
 export function fetchBids(
